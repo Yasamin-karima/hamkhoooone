@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.sonar/
+*.log
+.DS_Store
