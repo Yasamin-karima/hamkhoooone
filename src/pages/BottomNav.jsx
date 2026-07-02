@@ -20,9 +20,9 @@ export default function BottomNav() {
       path: "/roommate-search",
     },
     {
-      name: "درخواست‌ها",
+      name: "هوش مصنوعی",
       icon: Inbox,
-      path: "/request",
+      path: "/ai",
       center: true,
     },
     {
