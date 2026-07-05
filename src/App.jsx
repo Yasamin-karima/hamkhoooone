@@ -12,6 +12,7 @@ import RoommateSearchPage from "./pages/RoommateSearch/RoommateSearchPage";
 import RoommateDetailPage from "./pages/RoommateSearch/RoommateDetailPage";
 import RoomSearchPage from "./pages/RoomSearch/RoomSearchPage";
 import RoomDetails from "./pages/RoomSearch/RoomDetails";
+import CreatePropertAd from "./pages/Property/CreatePropertyPage";
 
 function hasAccessToken() {
   return !!localStorage.getItem("accessToken");
@@ -50,6 +51,7 @@ function App() {
         <Route path="/roommate-search/:id" element={<RoommateDetailPage />} />
         <Route path="/room-search" element={<RoomSearchPage />} />
         <Route path="/room-search/:id" element={<RoomDetails />} />
+        <Route path="/create-property" element={<CreatePropertAd/>} />
       </Routes>
     </BrowserRouter>
   );
