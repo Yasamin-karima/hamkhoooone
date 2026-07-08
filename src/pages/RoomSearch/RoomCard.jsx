@@ -2,7 +2,8 @@ import { useNavigate } from "react-router-dom";
 import {
   MapPin,
   Users,
-  Bath
+  Bath,
+  ArrowRight
 } from "lucide-react";
 
 

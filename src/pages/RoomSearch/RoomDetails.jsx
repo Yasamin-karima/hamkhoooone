@@ -2,6 +2,7 @@ import { useLocation } from "react-router-dom";
 import BottomNav from "../BottomNav";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { ArrowRight } from "lucide-react";
 
 import {
   Heart,
@@ -127,6 +128,15 @@ export default function RoomDetails() {
           gap-8
         "
       >
+        <div className="col-span-1 md:col-span-12 flex mb-4 md:mb-0">
+          <button
+            onClick={() => navigate(-1)}
+            className="p-2 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition bg-white/80 backdrop-blur-sm md:bg-transparent"
+          >
+            <ArrowRight size={24} className="text-gray-700" />
+          </button>
+        </div>
+
       <div 
         className="
          md:col-span-8
@@ -498,8 +508,6 @@ export default function RoomDetails() {
 </div>
 </div>
 
-
-          {/* صاحب آگهی */}
 
     <div className="border-t border-gray-200 mt-6 pt-6">
        <div

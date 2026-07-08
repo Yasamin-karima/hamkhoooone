@@ -283,10 +283,9 @@ const [roommates] = useState([
       <div className="max-w-7xl mx-auto p-4 space-y-6 pb-32">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition"
+          className="p-1 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition"
         >
-          <ArrowRight size={20} />
-          <span>بازگشت</span>
+          <ArrowRight size={24} className="text-gray-700" />
         </button>
 
         <div className="bg-white rounded-[35px] shadow-sm overflow-hidden">

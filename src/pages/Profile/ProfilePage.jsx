@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ProfileInfoCard from "./ProfileInfoCard";
 import HousingSection from "./HousingSection";
 import BadgesSection from "./BadgesSection";
-import PremiumCard from "./PremiumCard";
+
 import PsychologySection from "./PsychologySection";
 import BottomNav from "../BottomNav";
 import { getProfile } from "../../lib/api";

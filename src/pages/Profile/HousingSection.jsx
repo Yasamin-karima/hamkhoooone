@@ -1,4 +1,3 @@
-// src/pages/Profile/HousingSection.jsx
 import ConfirmPublishModal from "./ConfirmPublishModal";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
