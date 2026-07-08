@@ -155,7 +155,7 @@ export default function RoomDetails() {
             className="
               w-full
               h-64
-              md:h-[600px]
+              md:h-150
               rounded-[30px]
               object-cover
             "
@@ -194,7 +194,7 @@ export default function RoomDetails() {
           bg-gray-50
           border
           border-gray-200
-          rounded-[24px]
+          rounded-3xl
           p-5
           "
         >
@@ -219,7 +219,7 @@ export default function RoomDetails() {
           bg-gray-50
           border
           border-gray-200
-          rounded-[24px]
+          rounded-3xl
           p-5
           "
         >
@@ -515,7 +515,7 @@ export default function RoomDetails() {
            bg-gray-50
            border
            border-gray-200
-           rounded-[24px]
+           rounded-3xl
            p-6
            text-center
           "
