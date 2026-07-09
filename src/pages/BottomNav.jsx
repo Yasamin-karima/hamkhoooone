@@ -5,6 +5,7 @@ import {
   DoorOpen,
   Users,
   Inbox,
+  Bot
 } from "lucide-react";
 
 export default function BottomNav() {
@@ -21,7 +22,7 @@ export default function BottomNav() {
     },
     {
       name: "هوش مصنوعی",
-      icon: Inbox,
+      icon: Bot,
       path: "/ai",
       center: true,
     },
