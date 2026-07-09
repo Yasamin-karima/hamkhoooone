@@ -1,106 +1,215 @@
 import React, { useState } from "react";
-import { ArrowLeft, MoreHorizontal, Users, X, UserPlus, Image as ImageIcon, Smile, Send, ArrowRight } from "lucide-react";
+import { ArrowRight, MoreHorizontal, Users, X, UserPlus, Send, Trash2, Link, UserMinus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
-export default function GroupChat({ chat, onBack }) {
-  const [messageText, setMessageText] = useState("");
-  const [showMenu, setShowMenu] = useState(false);
-  const [messages, setMessages] = useState([
-    { id: 1, text: "ممنون. جلسه فردا ساعت ۳ هست.", time: "۱۰:۲۴", isMe: false, sender: "زهرا" },
-    { id: 2, text: "باشه حتما حضور دارم.", time: "۱۰:۲۶", isMe: true },
-  ]);
+export default function GroupChat({ chat, messages: initialMessages, allUsers, pendingRequests, onBack, onAccept, onReject, onDeleteChat, createdGroupLink }) {
+    const navigate = useNavigate();
+    const [messageText, setMessageText] = useState("");
+    const [showMenu, setShowMenu] = useState(false);
+    const [showMembersModal, setShowMembersModal] = useState(false);
+    const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+    const [showRemoveMemberModal, setShowRemoveMemberModal] = useState(false);
+    const [messages, setMessages] = useState(initialMessages);
 
-  const handleSendMessage = () => {
-    if (messageText.trim()) {
-      setMessages([...messages, { 
+    const isAdmin = chat.adminId === "current";
+    const isMember = chat.members && chat.members.includes("current");
+    const hasPendingRequest = pendingRequests.length > 0;
+
+    const groupMembers = chat.members ? chat.members.map(id => {
+    if (id === "current") {
+        return { id: "current", fullName: "من", profileImage: null, gender: "male" };
+    }
+    return allUsers.find(u => u.id === id);
+    }).filter(Boolean) : [];
+
+    const canSendMessage = isAdmin || (isMember && !hasPendingRequest);
+
+    const handleSendMessage = () => {
+    if (messageText.trim() && canSendMessage) {
+        setMessages([...messages, { 
         id: Date.now(), 
         text: messageText, 
         time: new Date().toLocaleTimeString('fa-IR', {hour: '2-digit', minute:'2-digit'}), 
         isMe: true, 
-        sender: "من" 
-      }]);
-      setMessageText("");
+        senderId: "current", 
+        senderName: "من" 
+        }]);
+        setMessageText("");
     }
-  };
+    };
 
-  return (
+    const handleClearHistory = () => {
+    setMessages([]);
+    setShowMenu(false);
+    };
+
+    const handleDeleteGroup = () => {
+    onDeleteChat(chat.id);
+    setShowMenu(false);
+    };
+
+    const handleCopyLink = () => {
+    navigator.clipboard.writeText(createdGroupLink || `chat/group/${chat.id}`);
+    setShowMenu(false);
+    };
+
+    const handleAddMember = (userId) => {
+    setShowAddMemberModal(false);
+    setShowMenu(false);
+    };
+
+    const handleRemoveMember = (userId) => {
+    setShowRemoveMemberModal(false);
+    setShowMenu(false);
+    };
+
+    const getUserById = (id) => {
+    if (id === "current") return { fullName: "من", profileImage: null, gender: "male" };
+    return allUsers.find(u => u.id === id);
+    };
+
+    return (
     <div className="flex flex-col h-full w-full bg-[#F0F2F8] md:pt-17">
-      <div className="bg-white px-4 py-4 flex items-center justify-between shadow-sm border-b border-gray-100 shrink-0">
-        <div className="flex items-center gap-3">
-          <button onClick={onBack} className="p-1 hover:bg-gray-100 rounded-full transition">
+        <div className="bg-white px-4 py-4 flex items-center justify-between shadow-sm border-b border-gray-100 shrink-0">
+        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setShowMembersModal(true)}>
+            <button onClick={onBack} className="p-1 hover:bg-gray-100 rounded-full transition cursor-pointer z-10" onMouseDown={(e) => e.stopPropagation()}>
             <ArrowRight size={24} className="text-gray-700" />
-          </button>
-          <img src={chat.avatar} alt="" className="w-10 h-10 rounded-full object-cover" />
-          <div>
-            <h3 className="font-bold text-gray-800">{chat.name}</h3>
-            <p className="text-xs text-green-500">۲۴ عضو</p>
-          </div>
-        </div>
-        <div className="relative">
-          <button onClick={() => setShowMenu(!showMenu)} className="p-2 hover:bg-gray-100 rounded-full">
-            <MoreHorizontal size={20} className="text-gray-700" />
-          </button>
-          {showMenu && (
-            <div className="absolute left-0 top-12 w-48 bg-white rounded-2xl shadow-lg p-2 border border-gray-100 z-20">
-              {chat.isAdmin ? (
-                <>
-                  <button className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700">
-                    <UserPlus size={16} /> افزودن عضو
-                  </button>
-                  <button className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700">
-                    <Users size={16} /> مدیریت گروه
-                  </button>
-                  <button className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-red-500">
-                    <X size={16} /> حذف گروه
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700">
-                    <Users size={16} /> اطلاعات گروه
-                  </button>
-                  <button className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-red-500">
-                    <X size={16} /> خروج از گروه
-                  </button>
-                </>
-              )}
+            </button>
+            <img src={chat.profileImage || (chat.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} alt="" className="w-10 h-10 rounded-full object-cover" />
+            <div>
+            <h3 className="font-bold text-gray-800">{chat.fullName}</h3>
+            <p className="text-xs text-green-500">{chat.members?.length || 0} عضو</p>
             </div>
-          )}
         </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((msg) => (
-          <div key={msg.id} className={`flex ${msg.isMe ? "justify-start" : "justify-end"}`}>
-            <div className={`max-w-[75%] p-3 rounded-2xl text-sm ${
-              msg.isMe 
-                ? "bg-[#6C63FF] text-white rounded-tl-none" 
-                : "bg-white text-gray-700 rounded-tr-none border border-gray-100 shadow-sm"
-            }`}>
-              {!msg.isMe && <p className="text-[#6C63FF] text-xs font-bold mb-1">{msg.sender}</p>}
-              <p>{msg.text}</p>
-              <span className={`text-[10px] mt-1 block ${msg.isMe ? "text-white/70 text-left" : "text-gray-400 text-right"}`}>
-                {msg.time}
-              </span>
+        {isAdmin && (
+            <div className="relative">
+            <button onClick={() => setShowMenu(!showMenu)} className="p-2 hover:bg-gray-100 rounded-full"><MoreHorizontal size={20} className="text-gray-700" /></button>
+            {showMenu && (
+                <div className="absolute left-0 top-12 w-56 bg-white rounded-2xl shadow-lg p-2 border border-gray-100 z-20">
+                <button onClick={handleCopyLink} className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700"><Link size={16} /> کپی لینک گروه</button>
+                <button onClick={() => { setShowAddMemberModal(true); setShowMenu(false); }} className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700"><UserPlus size={16} /> افزودن عضو</button>
+                <button onClick={() => { setShowRemoveMemberModal(true); setShowMenu(false); }} className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700"><UserMinus size={16} /> حذف عضو</button>
+                <button onClick={handleClearHistory} className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700 border-t border-gray-100 mt-1 pt-2"><Trash2 size={16} /> پاک کردن تاریخچه</button>
+                <button onClick={handleDeleteGroup} className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-red-500"><X size={16} /> حذف گروه</button>
+                </div>
+            )}
             </div>
-          </div>
+        )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {isAdmin && pendingRequests.map((req) => (
+            <div key={req.id} className="bg-[#E5E7FB] rounded-2xl p-4 shadow-sm border-2 border-[#6C63FF] mb-4">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center"><Users size={24} className="text-gray-500" /></div>
+                <div>
+                    <p className="font-bold text-gray-800">{req.targetName}</p>
+                    <p className="text-sm text-gray-500">درخواست عضویت دارد</p>
+                </div>
+                </div>
+                <div className="flex gap-2">
+                <button onClick={() => onAccept(req)} className="px-4 py-2 bg-green-500 text-white rounded-xl font-medium">قبول</button>
+                <button onClick={() => onReject(req)} className="px-4 py-2 bg-red-500 text-white rounded-xl font-medium">رد</button>
+                </div>
+            </div>
+            </div>
         ))}
-      </div>
 
-      <div className="bg-white p-3 border-t border-gray-100 flex items-center gap-3 pb-5 shrink-0">
-        <button className="p-2 text-gray-400 hover:text-[#6C63FF]"><ImageIcon size={22} /></button>
-        <button className="p-2 text-gray-400 hover:text-[#6C63FF]"><Smile size={22} /></button>
+        {(isAdmin || (isMember && !hasPendingRequest)) && messages.map((msg) => {
+            const sender = getUserById(msg.senderId);
+            return (
+            <div key={msg.id} className={`flex flex-col ${msg.isMe ? "items-end" : "items-start"} mb-2`}>
+                {!msg.isMe && sender && (
+                <div className="flex items-center gap-2 mb-1 mr-1">
+                    <img src={sender.profileImage || (sender.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} alt="" className="w-6 h-6 rounded-full object-cover" />
+                    <span className="text-xs font-bold text-gray-700">{msg.senderName || sender.fullName}</span>
+                </div>
+                )}
+                
+                <div className={`max-w-[75%] p-3 rounded-2xl text-sm ${msg.isMe ? "bg-[#6C63FF] text-white rounded-bl-none" : "bg-white text-gray-700 rounded-br-none border border-gray-100 shadow-sm"}`}>
+                <p>{msg.text}</p>
+                <span className={`text-[10px] mt-1 block ${msg.isMe ? "text-white/70 text-left" : "text-gray-400 text-right"}`}>{msg.time}</span>
+                </div>
+            </div>
+            );
+        })}
+
+        {isMember && hasPendingRequest && !isAdmin && (
+            <div className="flex items-center justify-center h-full text-gray-400">
+            <p>در انتظار تایید ادمین برای دسترسی به پیام‌ها...</p>
+            </div>
+        )}
+        </div>
+
+        <div className="bg-white p-3 border-t border-gray-100 flex items-center gap-3 pb-5 shrink-0">
         <input 
-          type="text" 
-          value={messageText} 
-          onChange={(e) => setMessageText(e.target.value)} 
-          placeholder="پیام خود را بنویسید..." 
-          className="flex-1 bg-[#F0F2F5] rounded-full px-4 py-2 outline-none text-sm text-right"
-          onKeyDown={(e) => e.key === "Enter" && handleSendMessage()} 
+            type="text" 
+            value={messageText} 
+            onChange={(e) => setMessageText(e.target.value)} 
+            placeholder="پیام خود را بنویسید..." 
+            className="flex-1 bg-[#F0F2F5] rounded-full px-4 py-2 outline-none text-sm text-right" 
+            onKeyDown={(e) => e.key === "Enter" && handleSendMessage()} 
         />
-        <button onClick={handleSendMessage} className="w-10 h-10 bg-[#6C63FF] rounded-full flex items-center justify-center text-white ml-1">
-          <Send size={18} />
+        <button 
+            onClick={handleSendMessage} 
+            disabled={!canSendMessage}
+            className={`w-10 h-10 rounded-full flex items-center justify-center text-white ml-1 transition ${!canSendMessage ? "bg-gray-400 cursor-not-allowed" : "bg-[#6C63FF]"}`}
+        >
+            <Send size={18} />
         </button>
-      </div>
+        </div>
+
+        {showMembersModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowMembersModal(false)}>
+            <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-gray-800">اعضای گروه</h3>
+                <button onClick={() => setShowMembersModal(false)} className="p-1 hover:bg-gray-100 rounded-full"><X size={24} className="text-gray-500" /></button>
+            </div>
+            <div className="space-y-3 max-h-60 overflow-y-auto">
+                {groupMembers.map((member) => (
+                <div key={member.id} onClick={() => member.id !== "current" && navigate(`/roommate-search/${member.id}`)} className="flex items-center justify-between p-3 bg-[#F0F2F8] rounded-2xl cursor-pointer hover:bg-[#E5E7FB] transition">
+                    <div className="flex items-center gap-3">
+                    <img src={member.profileImage || (member.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} alt={member.fullName} className="w-10 h-10 rounded-full object-cover" />
+                    <span className="font-medium text-gray-800">{member.fullName}</span>
+                    </div>
+                    {member.id === chat.adminId && (
+                    <span className="text-xs bg-[#6C63FF] text-white px-3 py-1 rounded-full">ادمین</span>
+                    )}
+                </div>
+                ))}
+            </div>
+            </div>
+        </div>
+        )}
+
+        {showAddMemberModal && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+            <div className="bg-[#6C63FF] w-full max-w-sm rounded-3xl p-6 text-white">
+            <h2 className="text-xl font-bold mb-4 text-right">افزودن عضو</h2>
+            <input type="text" placeholder="ایدی شخص را وارد کنید" className="w-full bg-white/20 text-white placeholder-white/70 rounded-xl px-4 py-3 mb-6 outline-none text-right" />
+            <div className="flex gap-3 mt-2">
+                <button onClick={() => setShowAddMemberModal(false)} className="flex-1 py-3 bg-white/20 rounded-xl font-medium">انصراف</button>
+                <button onClick={() => handleAddMember("1")} className="flex-1 py-3 bg-white rounded-xl text-[#6C63FF] font-bold">ثبت</button>
+            </div>
+            </div>
+        </div>
+        )}
+
+        {showRemoveMemberModal && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+            <div className="bg-[#FF6B6B] w-full max-w-sm rounded-3xl p-6 text-white">
+            <h2 className="text-xl font-bold mb-4 text-right">حذف عضو</h2>
+            <input type="text" placeholder="ایدی شخص را وارد کنید" className="w-full bg-white/20 text-white placeholder-white/70 rounded-xl px-4 py-3 mb-6 outline-none text-right" />
+            <div className="flex gap-3 mt-2">
+                <button onClick={() => setShowRemoveMemberModal(false)} className="flex-1 py-3 bg-white/20 rounded-xl font-medium">انصراف</button>
+                <button onClick={() => handleRemoveMember("1")} className="flex-1 py-3 bg-white rounded-xl text-[#6C63FF] font-bold">حذف</button>
+            </div>
+            </div>
+        </div>
+        )}
     </div>
-  );
+    );
 }
