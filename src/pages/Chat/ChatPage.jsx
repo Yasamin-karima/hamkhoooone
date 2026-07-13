@@ -3,9 +3,20 @@ import ChatList from "./ChatList";
 import PrivateChat from "./PrivateChat";
 import GroupChat from "./GroupChat";
 import BottomNav from "../BottomNav";
-import * as api from "../../lib/api";
+import * as api from  "../../lib/api";
 
-const FAKE_USERS_DATA = [
+export default function ChatPage() {
+  const [currentView, setCurrentView] = useState("list");
+  const [activeChat, setActiveChat] = useState(null);
+  const [showPlusMenu, setShowPlusMenu] = useState(false);
+  const [showNewGroupModal, setShowNewGroupModal] = useState(false);
+  const [showAddContactModal, setShowAddContactModal] = useState(false);
+  const [showJoinGroupModal, setShowJoinGroupModal] = useState(false);
+  const [groupCreationStep, setGroupCreationStep] = useState("form");
+  const [createdGroupLink, setCreatedGroupLink] = useState("");
+  const [loading, setLoading] = useState(false); // اضافه شد
+
+    const FAKE_USERS_DATA = [
     {
       id: 1,
       fullName: "زهرا محمدی",
@@ -458,176 +469,47 @@ const FAKE_USERS_DATA = [
     1005: []
   };
 
-export default function ChatPage() {
-  const [currentView, setCurrentView] = useState("list");
-  const [activeChat, setActiveChat] = useState(null);
-  const [showPlusMenu, setShowPlusMenu] = useState(false);
-  const [showNewGroupModal, setShowNewGroupModal] = useState(false);
-  const [showAddContactModal, setShowAddContactModal] = useState(false);
-  const [showJoinGroupModal, setShowJoinGroupModal] = useState(false);
-  const [groupCreationStep, setGroupCreationStep] = useState("form");
-  const [createdGroupLink, setCreatedGroupLink] = useState("");
-  const [chats, setChats] = useState([]);
-  const [messages, setMessages] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [useMockData, setUseMockData] = useState(true);
-  const [groupNameInput, setGroupNameInput] = useState("");
-  const [groupMembersInput, setGroupMembersInput] = useState("");
-  const [contactIdInput, setContactIdInput] = useState("");
-  const [joinLinkInput, setJoinLinkInput] = useState("");
-
   const [pendingRequests, setPendingRequests] = useState([
     { id: 101, type: "private", fromUserId: 1, toUserId: "current", status: "pending", targetChatId: 1, targetName: "زهرا محمدی" },
     { id: 102, type: "group", fromUserId: 3, toUserId: "current", status: "pending", targetChatId: 1005, targetName: "گروه کتاب‌خوانی (درخواست)" }
   ]);
 
+  // ==================== بارگذاری گروه‌ها از API ====================
   useEffect(() => {
-    loadChats();
+    loadGroups();
   }, []);
 
-  // ==================== بارگذاری گروه‌ها ====================
-  const loadChats = async () => {
-    setLoading(true);
+  const loadGroups = async () => {
     try {
-      // استفاده از API جدید: listMyGroups
+      setLoading(true);
       const data = await api.listMyGroups();
-      if (data && data.length > 0) {
-        // تبدیل داده‌های API به فرمت مورد نیاز
-        const formattedGroups = data.map(group => ({
-          id: group.id,
-          fullName: group.name || "گروه بدون نام",
-          username: `group_${group.id}`,
-          profileImage: group.picture || "https://i.pravatar.cc/150?u=group_default",
-          type: "group",
-          adminId: group.admin_id || "current",
-          members: group.members || [],
-          lastMessage: group.last_message || "گروه جدید",
-          time: group.updated_at ? new Date(group.updated_at).toLocaleTimeString('fa-IR') : "همین الان",
-          unread: group.unread_count || 0,
-          // فیلدهای مورد نیاز برای سازگاری
-          gender: "male",
-          age: 0,
-          haveHouse: false,
-          about: group.description || "",
-          rentBudget: 0,
-          depositBudget: 0,
-          deadline: "",
-          city: "",
-          neighborhood: "",
-          tags: [],
-          psychology: {
-            mbti: { result: "", completed: false, vectors: {} },
-            big5: { result: "", completed: false, vectors: {} },
-            disc: { result: "", completed: false, vectors: {} }
-          },
-          phoneVerified: false,
-          emailVerified: false,
-        }));
-        
-        setChats(formattedGroups);
-        setUseMockData(false);
-      } else {
-        setChats(FAKE_USERS_AND_GROUPS);
-        setUseMockData(true);
-      }
+      console.log("گروه‌های من:", data);
+      // فعلاً فقط لاگ می‌کنیم، هنوز به لیست اضافه نمی‌کنیم
     } catch (error) {
-      console.error("Error loading chats:", error);
-      setChats(FAKE_USERS_AND_GROUPS);
-      setUseMockData(true);
+      console.error("Error loading groups:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  // ==================== بارگذاری پیام‌ها ====================
-  const loadMessages = async (chatId) => {
-    try {
-      // استفاده از API جدید: getGroupMessages
-      const data = await api.getGroupMessages(chatId);
-      if (data && data.length > 0) {
-        setMessages(prev => ({
-          ...prev,
-          [chatId]: data
-        }));
-      } else {
-        setMessages(prev => ({
-          ...prev,
-          [chatId]: FAKE_MESSAGES_DATA[chatId] || []
-        }));
-      }
-    } catch (error) {
-      console.error("Error loading messages:", error);
-      setMessages(prev => ({
-        ...prev,
-        [chatId]: FAKE_MESSAGES_DATA[chatId] || []
-      }));
-    }
-  };
-
-  // ==================== توابع کمکی ====================
-  const getChatsList = () => {
-    if (useMockData || chats.length === 0) {
-      return FAKE_USERS_AND_GROUPS.filter(u => u.type === "private" || u.type === "group");
-    }
-    return chats;
-  };
-
-  const getMessages = (chatId) => {
-    if (useMockData || !messages[chatId]) {
-      return FAKE_MESSAGES_DATA[chatId] || [];
-    }
-    return messages[chatId] || [];
-  };
-
-  const allChats = getChatsList();
+  // ==================== منطق‌های قبلی (همونまま) ====================
+  const allChats = FAKE_USERS_AND_GROUPS.filter(u => u.type === "private" || u.type === "group");
   
   const pendingChats = allChats.filter(chat => 
     pendingRequests.some(r => r.targetChatId === chat.id)
   ).map(chat => ({ ...chat, isPending: true }));
 
-  const activeChatsList = allChats.filter(chat => 
+  const activeChats = allChats.filter(chat => 
     !pendingRequests.some(r => r.targetChatId === chat.id)
   ).map(chat => ({ ...chat, isPending: false }));
 
-  const chatsList = [...pendingChats, ...activeChatsList];
+  const chatsList = [...pendingChats, ...activeChats];
 
   // ==================== هندلرها ====================
   const handleSelect = (chat) => {
-    const fullChatData = allChats.find(u => u.id === chat.id);
+    const fullChatData = FAKE_USERS_AND_GROUPS.find(u => u.id === chat.id);
     setActiveChat(fullChatData);
     setCurrentView(fullChatData.type === "private" ? "private" : "group");
-    if (chat.id) {
-      loadMessages(chat.id);
-    }
-  };
-
-  const handleSendMessage = async (chatId, content) => {
-    try {
-      if (!useMockData) {
-        // استفاده از API جدید: sendGroupMessage
-        const newMessage = await api.sendGroupMessage(chatId, content);
-        setMessages(prev => ({
-          ...prev,
-          [chatId]: [...(prev[chatId] || []), newMessage]
-        }));
-      } else {
-        // حالت Mock
-        const newMessage = {
-          id: Date.now(),
-          text: content,
-          time: new Date().toLocaleTimeString(),
-          isMe: true,
-          senderId: "current",
-          senderName: "من"
-        };
-        setMessages(prev => ({
-          ...prev,
-          [chatId]: [...(prev[chatId] || []), newMessage]
-        }));
-      }
-    } catch (error) {
-      console.error("Error sending message:", error);
-    }
   };
 
   const handleBack = () => {
@@ -651,133 +533,175 @@ export default function ChatPage() {
     handleDeleteChat(request.targetChatId);
   };
 
-  // ==================== ایجاد گروه ====================
+  // ==================== ایجاد گروه (با API) ====================
   const handleCreateGroup = async (groupName, memberIds) => {
     try {
-      if (!useMockData) {
-        // استفاده از API جدید: createGroup
-        const group = await api.createGroup({
-          name: groupName,
-          description: "",
-          picture: ""
-        });
-        setCreatedGroupLink(`group/${group.id}`);
-        setGroupCreationStep("link");
-        await loadChats();
-      } else {
-        // حالت Mock
-        const groupId = Date.now();
-        const newGroup = {
-          id: groupId,
-          fullName: groupName || "گروه جدید",
-          username: `group_${groupId}`,
-          gender: "male",
-          age: 0,
-          profileImage: null,
-          haveHouse: false,
-          about: "",
-          rentBudget: 0,
-          depositBudget: 0,
-          deadline: "",
-          city: "",
-          neighborhood: "",
-          tags: [],
-          psychology: { mbti: { result: "", completed: false, vectors: {} }, big5: { result: "", completed: false, vectors: {} }, disc: { result: "", completed: false, vectors: {} } },
-          phoneVerified: false,
-          emailVerified: false,
-          lastMessage: "گروه ایجاد شد",
-          time: "همین الان",
-          unread: 0,
-          type: "group",
-          adminId: "current",
-          members: ["current"]
-        };
-        FAKE_USERS_AND_GROUPS.push(newGroup);
-        setCreatedGroupLink(`group/${groupId}`);
-        setGroupCreationStep("link");
-      }
+      setLoading(true);
+      // استفاده از API: POST /api/group/create/
+      const group = await api.createGroup({
+        name: groupName || "گروه جدید",
+        description: "",
+        picture: ""
+      });
+      
+      console.log("گروه ایجاد شد:", group);
+      
+      // اضافه کردن به لیست FAKE برای نمایش
+      const newGroup = {
+        id: group.id,
+        fullName: group.name || groupName || "گروه جدید",
+        username: `group_${group.id}`,
+        gender: "male",
+        age: 0,
+        profileImage: null,
+        haveHouse: false,
+        about: "",
+        rentBudget: 0,
+        depositBudget: 0,
+        deadline: "",
+        city: "",
+        neighborhood: "",
+        tags: [],
+        psychology: { mbti: { result: "", completed: false, vectors: {} }, big5: { result: "", completed: false, vectors: {} }, disc: { result: "", completed: false, vectors: {} } },
+        phoneVerified: false,
+        emailVerified: false,
+        lastMessage: "گروه ایجاد شد",
+        time: "همین الان",
+        unread: 0,
+        type: "group",
+        adminId: "current",
+        members: ["current"]
+      };
+      FAKE_USERS_AND_GROUPS.push(newGroup);
+      
+      setCreatedGroupLink(`group/${group.id}`);
+      setGroupCreationStep("link");
     } catch (error) {
       console.error("Error creating group:", error);
+      alert("خطا در ایجاد گروه");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // ==================== کپی لینک ====================
+  // ==================== کپی لینک (همونまま) ====================
   const copyLinkToClipboard = () => {
     navigator.clipboard.writeText(createdGroupLink);
     setShowNewGroupModal(false);
     setGroupCreationStep("form");
     setShowPlusMenu(false);
-    setGroupNameInput("");
-    setGroupMembersInput("");
   };
 
-  // ==================== افزودن مخاطب ====================
+  // ==================== افزودن مخاطب (با API) ====================
   const handleAddContact = async (userId) => {
     try {
-      if (!useMockData) {
-        // این API رو باید از Swagger چک کنید
-        // فعلاً از sendGroupJoinRequest استفاده میکنیم
-        await api.sendGroupJoinRequest(parseInt(userId));
-        setShowAddContactModal(false);
-        setShowPlusMenu(false);
-        setContactIdInput("");
-        await loadChats();
-      } else {
-        // حالت Mock
-        const targetUser = FAKE_USERS_DATA.find(u => u.id === parseInt(userId));
-        if (targetUser) {
-          setPendingRequests(prev => [...prev, { 
-            id: Date.now(), 
-            type: "private", 
-            fromUserId: "current", 
-            toUserId: parseInt(userId), 
-            status: "pending", 
-            targetChatId: targetUser.id, 
-            targetName: targetUser.fullName 
-          }]);
-        }
-        setShowAddContactModal(false);
-        setShowPlusMenu(false);
-        setContactIdInput("");
+      setLoading(true);
+      // استفاده از API: POST /api/group/{group_id}/request/
+      // برای چت خصوصی، فعلاً از همین استفاده میکنیم
+      await api.sendGroupJoinRequest(parseInt(userId));
+      
+      // حالت Mock (برای نمایش)
+      const targetUser = FAKE_USERS_DATA.find(u => u.id === parseInt(userId));
+      if (targetUser) {
+        setPendingRequests(prev => [...prev, { 
+          id: Date.now(), 
+          type: "private", 
+          fromUserId: "current", 
+          toUserId: parseInt(userId), 
+          status: "pending", 
+          targetChatId: targetUser.id, 
+          targetName: targetUser.fullName 
+        }]);
       }
+      setShowAddContactModal(false);
+      setShowPlusMenu(false);
     } catch (error) {
       console.error("Error adding contact:", error);
+      alert("خطا در ارسال درخواست");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // ==================== عضویت در گروه ====================
+  // ==================== عضویت در گروه (با API) ====================
   const handleJoinGroup = async (link) => {
     try {
-      if (!useMockData) {
-        // استفاده از API جدید: sendGroupJoinRequest
-        // یا acceptGroupInvite بسته به اینکه لینک چیه
-        await api.sendGroupJoinRequest(parseInt(link));
-        setShowJoinGroupModal(false);
-        setShowPlusMenu(false);
-        setJoinLinkInput("");
-        await loadChats();
-      } else {
-        setShowJoinGroupModal(false);
-        setShowPlusMenu(false);
-        setJoinLinkInput("");
-      }
+      setLoading(true);
+      // استفاده از API: POST /api/group/{group_id}/request/
+      // یا POST /api/group/invites/{invite_id}/accept/
+      const groupId = parseInt(link);
+      await api.sendGroupJoinRequest(groupId);
+      
+      setShowJoinGroupModal(false);
+      setShowPlusMenu(false);
+      alert("درخواست عضویت ارسال شد");
     } catch (error) {
       console.error("Error joining group:", error);
+      alert("خطا در ارسال درخواست عضویت");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // ==================== خروج از گروه ====================
+  // ==================== خروج از گروه (برای ارسال به GroupChat) ====================
   const handleLeaveGroup = async (groupId) => {
     try {
-      if (!useMockData) {
-        await api.leaveGroup(groupId);
-        await loadChats();
+      setLoading(true);
+      await api.leaveGroup(groupId);
+      // حذف از لیست
+      const index = FAKE_USERS_AND_GROUPS.findIndex(g => g.id === groupId);
+      if (index !== -1) {
+        FAKE_USERS_AND_GROUPS.splice(index, 1);
+      }
+      if (activeChat && activeChat.id === groupId) {
+        handleBack();
       }
     } catch (error) {
       console.error("Error leaving group:", error);
+      alert("خطا در خروج از گروه");
+    } finally {
+      setLoading(false);
     }
   };
 
+  // ==================== افزودن عضو (برای ارسال به GroupChat) ====================
+  const handleAddMember = async (groupId, userId) => {
+    try {
+      setLoading(true);
+      await api.inviteToGroup(groupId, userId);
+      alert("دعوت نامه ارسال شد");
+    } catch (error) {
+      console.error("Error adding member:", error);
+      alert("خطا در ارسال دعوت نامه");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ==================== حذف عضو (برای ارسال به GroupChat) ====================
+  const handleRemoveMember = async (groupId, userId) => {
+    try {
+      setLoading(true);
+      await api.removeMemberFromGroup(groupId, userId);
+      alert("عضو حذف شد");
+    } catch (error) {
+      console.error("Error removing member:", error);
+      alert("خطا در حذف عضو");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ==================== ارسال پیام (برای ارسال به GroupChat) ====================
+  const handleSendMessage = async (chatId, content) => {
+    try {
+      // اگر API برای ارسال پیام دارید
+      // await api.sendGroupMessage(chatId, content);
+      console.log("پیام ارسال شد:", { chatId, content });
+    } catch (error) {
+      console.error("Error sending message:", error);
+    }
+  };
 
   return (
     <div dir="rtl" className="h-screen w-screen bg-[#f5f6fa] flex flex-col overflow-hidden">
@@ -798,21 +722,19 @@ export default function ChatPage() {
         {currentView === "private" && activeChat && (
           <PrivateChat 
             chat={activeChat} 
-            messages={getMessages(activeChat.id)} 
+            messages={FAKE_MESSAGES_DATA[activeChat.id] || []} 
             pendingRequests={pendingRequests.filter(r => r.type === "private" && r.targetChatId === activeChat.id)}
             onBack={handleBack} 
             onAccept={handleAcceptRequest}
             onReject={handleRejectRequest}
             onDeleteChat={handleDeleteChat}
-            onSendMessage={handleSendMessage}
-            onLeaveGroup={handleLeaveGroup}
           />
         )}
 
         {currentView === "group" && activeChat && (
           <GroupChat 
             chat={activeChat} 
-            messages={getMessages(activeChat.id)} 
+            messages={FAKE_MESSAGES_DATA[activeChat.id] || []} 
             allUsers={FAKE_USERS_DATA}
             pendingRequests={pendingRequests.filter(r => r.type === "group" && r.targetChatId === activeChat.id)}
             onBack={handleBack} 
@@ -822,10 +744,12 @@ export default function ChatPage() {
             createdGroupLink={createdGroupLink}
             onSendMessage={handleSendMessage}
             onLeaveGroup={handleLeaveGroup}
+            onAddMember={handleAddMember}
+            onRemoveMember={handleRemoveMember}
           />
         )}
 
-        {/* ==================== مودال ایجاد گروه ==================== */}
+        {/* ==================== مودال‌ها ==================== */}
         {showNewGroupModal && (
           <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
             <div className="bg-[#6C63FF] w-full max-w-sm rounded-3xl p-6 text-white">
@@ -835,32 +759,33 @@ export default function ChatPage() {
                   <input 
                     type="text" 
                     placeholder="نام گروه را وارد کنید" 
-                    value={groupNameInput}
-                    onChange={(e) => setGroupNameInput(e.target.value)}
+                    id="groupName"
                     className="w-full bg-white/20 text-white placeholder-white/70 rounded-xl px-4 py-3 mb-4 outline-none text-right" 
                   />
                   <input 
                     type="text" 
                     placeholder="ایدی اشخاص را وارد کنید (با کاما جدا کنید)" 
-                    value={groupMembersInput}
-                    onChange={(e) => setGroupMembersInput(e.target.value)}
+                    id="groupMembers"
                     className="w-full bg-white/20 text-white placeholder-white/70 rounded-xl px-4 py-3 mb-6 outline-none text-right" 
                   />
                   <div className="flex gap-3 mt-2">
                     <button 
-                      onClick={() => { setShowNewGroupModal(false); setGroupCreationStep("form"); setGroupNameInput(""); setGroupMembersInput(""); }} 
+                      onClick={() => { setShowNewGroupModal(false); setGroupCreationStep("form"); }} 
                       className="flex-1 py-3 bg-white/20 rounded-xl font-medium"
                     >
                       انصراف
                     </button>
                     <button 
                       onClick={() => {
-                        const memberIds = groupMembersInput ? groupMembersInput.split(',').map(m => parseInt(m.trim())) : [];
-                        handleCreateGroup(groupNameInput, memberIds);
+                        const name = document.getElementById('groupName').value;
+                        const members = document.getElementById('groupMembers').value;
+                        const memberIds = members ? members.split(',').map(m => parseInt(m.trim())) : [];
+                        handleCreateGroup(name, memberIds);
                       }} 
                       className="flex-1 py-3 bg-white rounded-xl text-[#6C63FF] font-bold"
+                      disabled={loading}
                     >
-                      ثبت
+                      {loading ? "..." : "ثبت"}
                     </button>
                   </div>
                 </>
@@ -868,10 +793,7 @@ export default function ChatPage() {
                 <>
                   <h2 className="text-xl font-bold mb-4 text-right">کپی لینک دعوت</h2>
                   <p className="text-white/80 text-sm mb-6 text-right">لینک دعوت گروه ایجاد شد. برای کپی کردن دکمه زیر را بزنید.</p>
-                  <button 
-                    onClick={copyLinkToClipboard} 
-                    className="w-full py-3 bg-white rounded-xl text-[#6C63FF] font-bold"
-                  >
+                  <button onClick={copyLinkToClipboard} className="w-full py-3 bg-white rounded-xl text-[#6C63FF] font-bold">
                     کپی لینک دعوت
                   </button>
                 </>
@@ -880,7 +802,6 @@ export default function ChatPage() {
           </div>
         )}
 
-        {/* ==================== مودال افزودن مخاطب ==================== */}
         {showAddContactModal && (
           <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
             <div className="bg-[#6C63FF] w-full max-w-sm rounded-3xl p-6 text-white">
@@ -888,29 +809,31 @@ export default function ChatPage() {
               <input 
                 type="text" 
                 placeholder="ایدی فرد مورد نظر را وارد کنید" 
-                value={contactIdInput}
-                onChange={(e) => setContactIdInput(e.target.value)}
+                id="contactId"
                 className="w-full bg-white/20 text-white placeholder-white/70 rounded-xl px-4 py-3 mb-6 outline-none text-right" 
               />
               <div className="flex gap-3 mt-2">
                 <button 
-                  onClick={() => { setShowAddContactModal(false); setContactIdInput(""); }} 
+                  onClick={() => setShowAddContactModal(false)} 
                   className="flex-1 py-3 bg-white/20 rounded-xl font-medium"
                 >
                   انصراف
                 </button>
                 <button 
-                  onClick={() => handleAddContact(contactIdInput)} 
+                  onClick={() => {
+                    const userId = document.getElementById('contactId').value;
+                    handleAddContact(userId);
+                  }} 
                   className="flex-1 py-3 bg-white rounded-xl text-[#6C63FF] font-bold"
+                  disabled={loading}
                 >
-                  ارسال درخواست
+                  {loading ? "..." : "ارسال درخواست"}
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* ==================== مودال عضویت با لینک ==================== */}
         {showJoinGroupModal && (
           <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
             <div className="bg-[#6C63FF] w-full max-w-sm rounded-3xl p-6 text-white">
@@ -918,22 +841,25 @@ export default function ChatPage() {
               <input 
                 type="text" 
                 placeholder="لینک را وارد کنید" 
-                value={joinLinkInput}
-                onChange={(e) => setJoinLinkInput(e.target.value)}
+                id="joinLink"
                 className="w-full bg-white/20 text-white placeholder-white/70 rounded-xl px-4 py-3 mb-6 outline-none text-right" 
               />
               <div className="flex gap-3 mt-2">
                 <button 
-                  onClick={() => { setShowJoinGroupModal(false); setJoinLinkInput(""); }} 
+                  onClick={() => setShowJoinGroupModal(false)} 
                   className="flex-1 py-3 bg-white/20 rounded-xl font-medium"
                 >
                   انصراف
                 </button>
                 <button 
-                  onClick={() => handleJoinGroup(joinLinkInput)} 
+                  onClick={() => {
+                    const link = document.getElementById('joinLink').value;
+                    handleJoinGroup(link);
+                  }} 
                   className="flex-1 py-3 bg-white rounded-xl text-[#6C63FF] font-bold"
+                  disabled={loading}
                 >
-                  ارسال درخواست
+                  {loading ? "..." : "ارسال درخواست"}
                 </button>
               </div>
             </div>
