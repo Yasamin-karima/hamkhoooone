@@ -1,0 +1,82 @@
+{
+    "name": "همخونه",
+    "short_name": "همخونه",
+    "description": "برنامه ای مناسب دانشجویان و کارمندان تا محل زندگی و هم اتاقی هایش را بیابند.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#000000",
+    "orientation": "portrait",
+    "icons": [
+    {
+        "src": "public/manifest-icon-192.maskable.png",
+        "sizes": "192x192",
+        "type": "image/png",
+        "purpose": "any"
+    },
+    {
+        "src": "public/manifest-icon-192.maskable.png",
+        "sizes": "192x192",
+        "type": "image/png",
+        "purpose": "maskable"
+    },
+    {
+        "src": "public/manifest-icon-512.maskable.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "any"
+    },
+    {
+        "src": "public/manifest-icon-512.maskable.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "maskable"
+    },
+    {
+        "src": "/icons/icon-128x128.png",
+        "sizes": "128x128",
+        "type": "image/png",
+        "purpose": "any"
+    },
+    {
+        "src": "/icons/icon-144x144.png",
+        "sizes": "144x144",
+        "type": "image/png",
+        "purpose": "any"
+    },
+    {
+        "src": "/icons/icon-152x152.png",
+        "sizes": "152x152",
+        "type": "image/png",
+        "purpose": "any"
+    },
+    {
+        "src": "/icons/icon-256x256.png",
+        "sizes": "256x256",
+        "type": "image/png",
+        "purpose": "any"
+    }
+    ],
+    "screenshots": [
+    {
+        "src": "/screenshots/screenshot1.png",
+        "sizes": "1280x720",
+        "type": "image/png",
+        "form_factor": "wide"
+    },
+    {
+        "src": "/screenshots/screenshot2.png",
+        "sizes": "1080x1920",
+        "type": "image/png",
+        "form_factor": "narrow"
+    }
+    ],
+    "categories": [
+    "productivity",
+    "utilities"
+    ],
+    "lang": "fa-IR",
+    "dir": "rtl",
+    "prefer_related_applications": false,
+    "related_applications": []
+}
