@@ -41,7 +41,6 @@ export default function HousingSection({ user }) {
       { key: "neighborhood", label: "محله" },
       { key: "rentBudget", label: "بودجه اجاره" },
       { key: "depositBudget", label: "بودجه رهن" },
-      { key: "deadline", label: "مهلت زمانی" },
     ];
 
     for (const field of requiredFields) {

@@ -1,8 +1,6 @@
 export default function AdDetailsSection({
   title,
   setTitle,
-  readyDate,
-  setReadyDate,
   roomDescription,
   setRoomDescription,
   neighborhoodDescription,
@@ -35,14 +33,6 @@ export default function AdDetailsSection({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="عنوان آگهی (فارسی)"
-            className={inputClass}
-          />
-
-          <input
-            type="text"
-            value={readyDate}
-            onChange={(e) => setReadyDate(e.target.value)}
-            placeholder="تاریخ تخلیه / آمادگی"
             className={inputClass}
           />
         </div>

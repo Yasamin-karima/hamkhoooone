@@ -236,3 +236,74 @@ export function patchUserVector(id, data) {
   });
 }
 
+
+export function listAdvertisements(params = {}) {
+  return request(`/api/advertisement/list/`)
+}
+
+export function getAdvertisement(id) {
+  return request(`/api/advertisement/get/${id}/`);
+}
+
+export function createAdvertisement(data) {
+  return request("/api/advertisement/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateAdvertisement(id, data) {
+  return request(`/api/advertisement/update/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteAdvertisement(id) {
+  return request(`/api/advertisement/delete/${id}/`, {
+    method: "DELETE",
+  });
+}
+
+export function favoriteAdvertisement(advertisementId) {
+  return request("/api/advertisement/favorite/create/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function listAdvertisementTags(params = {}) {
+  const queryString = new URLSearchParams(params).toString();
+  const path = `/api/advertisement/tags/list/${queryString ? `?${queryString}` : ''}`;
+  return request(path);
+}
+
+export function addTagToAdvertisement(advertisementId, tagId) {
+  return request(`/api/advertisement/tags/create/${advertisementId}/`, {
+    method: "POST",
+    body: JSON.stringify({ tag: tagId }),
+  });
+}
+
+export function removeTagFromAdvertisement(advertisementId, tagId) {
+  return request(`/api/advertisement/tags/${advertisementId}/delete/${tagId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function requestAdvertisementAsUser(advertisementId) {
+  return request("/api/advertisement/request/create-user/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function requestAdvertisementAsGroup(advertisementId, groupId) {
+  return request("/api/advertisement/request/create-group/", {
+    method: "POST",
+    body: JSON.stringify({ 
+      advertisement: advertisementId,
+      group: groupId 
+    }),
+  });
+}

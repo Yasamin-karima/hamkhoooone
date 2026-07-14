@@ -23,8 +23,6 @@ export default function CreatePropertyAd() {
   editingRoom?.title || ""
 );
 
-  const [readyDate, setReadyDate] = useState(editingRoom?.date || "");
-
   const [roomDescription, setRoomDescription] = useState(editingRoom?.roomDescription || "");
   
   const [ neighborhoodDescription,setNeighborhoodDescription,] = useState(
@@ -78,9 +76,6 @@ export default function CreatePropertyAd() {
 
   if (!isPersian(title))
     return setErrorMessage("عنوان آگهی باید فارسی باشد");
-
-  if (!readyDate.trim())
-    return setErrorMessage("تاریخ تخلیه الزامی است");
 
   if (!roomDescription.trim())
     return setErrorMessage("توضیحات اتاق الزامی است");
@@ -263,8 +258,6 @@ return (
         <AdDetailsSection
           title={title}
           setTitle={setTitle}
-          readyDate={readyDate}
-          setReadyDate={setReadyDate}
           roomDescription={roomDescription}
           setRoomDescription={setRoomDescription}
           neighborhoodDescription={neighborhoodDescription}
