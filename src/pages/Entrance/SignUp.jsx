@@ -6,7 +6,7 @@ import { signup, updateProfile } from "../../lib/api";
 export default function SignUp() {
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState("");
+  const [username, setusername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -23,9 +23,9 @@ export default function SignUp() {
   const handleRegister = async () => {
     setMessage("");
 
-    if (!fullName.trim()) {
+    if (!username.trim()) {
       setIsSuccess(false);
-      setMessage("نام و نام خانوادگی را وارد کنید");
+      setMessage("نام کاربری را وارد کنید");
       return;
     }
 
@@ -55,12 +55,6 @@ export default function SignUp() {
       return;
     }
 
-    if (!/^[A-Za-z0-9]+$/.test(password)) {
-      setIsSuccess(false);
-      setMessage( "رمز عبور فقط می‌تواند شامل حروف انگلیسی و اعداد باشد");
-       return;
-    }
-
     if (password !== confirmPassword) {
       setIsSuccess(false);
       setMessage("رمز عبور و تکرار آن یکسان نیستند");
@@ -70,7 +64,7 @@ export default function SignUp() {
     try {
       setIsLoading(true);
       await signup({ username: email.trim(), password });
-      await updateProfile({ name: fullName.trim() });
+      await updateProfile({ name: username.trim() });
       setIsSuccess(true);
       setMessage("ثبت نام با موفقیت انجام شد");
 
@@ -95,9 +89,9 @@ export default function SignUp() {
         <div className="space-y-4">
           <input
             type="text"
-            placeholder="نام و نام خانوادگی"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            placeholder="نام کاربری"
+            value={username}
+            onChange={(e) => setusername(e.target.value)}
             className="w-full p-4 rounded-xl border"
           />
 

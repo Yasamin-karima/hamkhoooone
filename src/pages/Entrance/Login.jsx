@@ -44,7 +44,7 @@ export default function Login() {
         <div className="space-y-4">
           <input
             type="text"
-            placeholder="نام کاربری / ایمیل"
+            placeholder="نام کاربری "
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             className="w-full p-4 rounded-xl border outline-none"
@@ -57,12 +57,6 @@ export default function Login() {
             onChange={(event) => setPassword(event.target.value)}
             className="w-full p-4 rounded-xl border outline-none"
           />
-        </div>
-
-        <div className="text-right mt-3">
-          <button className="text-indigo-600">
-            فراموشی رمز؟
-          </button>
         </div>
 
         {message && <p className="mt-4 text-center text-sm text-red-500">{message}</p>}
