@@ -1,5 +1,6 @@
 const API_BASE_URL = "https://homie-restapi.darkube.ir";
 
+
 const ACCESS_TOKEN_KEY = "hamkhoone_access_token";
 const REFRESH_TOKEN_KEY = "hamkhoone_refresh_token";
 
@@ -15,6 +16,7 @@ export function setTokenPair(tokens) {
   if (tokens?.access) {
     localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
   }
+
   if (tokens?.refresh) {
     localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
   }
@@ -28,9 +30,8 @@ export function clearTokenPair() {
 async function request(path, options = {}) {
   const headers = new Headers(options.headers ?? {});
   const token = getAccessToken();
-  const isFormData = options.body instanceof FormData;
 
-  if (!isFormData && !headers.has("Content-Type") && options.body) {
+  if (!headers.has("Content-Type") && options.body) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -40,20 +41,30 @@ async function request(path, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers: isFormData ? undefined : headers,
+    headers,
   });
 
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
-    const detail = data?.detail || data?.message || "خطا در ارتباط با سرور";
-    throw new Error(typeof detail === "string" ? detail : "خطا در ارتباط با سرور");
+    const error = new Error(
+      data?.detail || 
+      data?.message || 
+      response.statusText || 
+      "خطا در ارتباط با سرور"
+    );
+     error.response = {
+      status: response.status,
+      statusText: response.statusText,
+      data: data,
+    };
+    
+    throw error;
   }
 
   return data;
 }
-
 
 export async function login(username, password) {
   const tokens = await request("/api/profile/auth/login/", {
@@ -64,10 +75,14 @@ export async function login(username, password) {
   return tokens;
 }
 
-export async function signup({ username, password, phone }) {
+export async function signup({ username, password, email }) {
   const tokens = await request("/api/profile/auth/signup/", {
     method: "POST",
-    body: JSON.stringify({ username, password, phone: phone || "" }),
+    body: JSON.stringify({ 
+      username, 
+      password, 
+      email  
+    }),
   });
   setTokenPair(tokens);
   return tokens;
@@ -81,27 +96,6 @@ export function updateProfile(payload) {
   return request("/api/profile/profile/update/", {
     method: "PATCH",
     body: JSON.stringify(payload),
-  });
-}
-
-export function listProfileTags() {
-  return request("/api/profile/list-tags/");
-}
-
-export function getUserTags(userId) {
-  return request(`/api/profile/users/${userId}/list-tags/`);
-}
-
-export function addTagToUser(userId, tagId) {
-  return request(`/api/profile/users/${userId}/tags/add/`, {
-    method: "POST",
-    body: JSON.stringify({ tag: tagId }),
-  });
-}
-
-export function removeTagFromUser(userId, tagId) {
-  return request(`/api/profile/users/${userId}/tags/${tagId}/delete/`, {
-    method: "DELETE",
   });
 }
 
@@ -182,40 +176,3 @@ export function acceptGroupInvite(inviteId) {
     method: "POST",
   });
 }
-
-export function getGroupMessages(groupId) {
-  return request(`/api/group/${groupId}/messages/`);
-}
-
-export function sendGroupMessage(groupId, content) {
-  return request(`/api/group/${groupId}/messages/`, {
-    method: "POST",
-    body: JSON.stringify({ content }),
-  });
-}
-
-export function getUserVectors() {
-  return request("/api/profile/user-vector/get/");
-}
-
-export function createUserVector(data) {
-  return request("/api/profile/user-vector/create/", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
-
-export function updateUserVector(id, data) {
-  return request(`/api/profile/user-vector/update/${id}/`, {
-    method: "PUT",
-    body: JSON.stringify(data),
-  });
-}
-
-export function patchUserVector(id, data) {
-  return request(`/api/profile/user-vector/update/${id}/`, {
-    method: "PATCH",
-    body: JSON.stringify(data),
-  });
-}
-

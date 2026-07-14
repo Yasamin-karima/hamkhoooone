@@ -7,18 +7,20 @@ export default function SignUp() {
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] =
-    useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [message, setMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
-
   const [isLoading, setIsLoading] = useState(false);
+
+  const isValidUsername = (value) => {
+    return /^[\w.@+-]+$/.test(value) && value.length >= 3 && value.length <= 150;
+  };
 
   const handleRegister = async () => {
     setMessage("");
@@ -29,18 +31,46 @@ export default function SignUp() {
       return;
     }
 
-    // اعتبارسنجی شماره تلفن: فقط عدد و دقیقاً ۱۰ رقم
-    const phoneRegex = /^[0-9]{10}$/;
-
-    if (!phoneRegex.test(phone)) {
+    if (username.trim().length < 3) {
       setIsSuccess(false);
-      setMessage("شماره تلفن باید دقیقاً ۱۰ رقم باشد");
+      setMessage("نام کاربری باید حداقل ۳ کاراکتر باشد");
+      return;
+    }
+
+    if (username.trim().length > 150) {
+      setIsSuccess(false);
+      setMessage("نام کاربری نباید بیشتر از ۱۵۰ کاراکتر باشد");
+      return;
+    }
+
+    if (!isValidUsername(username.trim())) {
+      setIsSuccess(false);
+      setMessage("نام کاربری فقط می‌تواند شامل حروف، اعداد و @/./+/-/_ باشد");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setIsSuccess(false);
+      setMessage("ایمیل معتبر نیست");
+      return;
+    }
+
+    if (email.trim().length > 254) {
+      setIsSuccess(false);
+      setMessage("ایمیل نباید بیشتر از ۲۵۴ کاراکتر باشد");
       return;
     }
 
     if (password.length < 8) {
       setIsSuccess(false);
       setMessage("رمز عبور باید حداقل ۸ کاراکتر باشد");
+      return;
+    }
+
+    if (password.length > 128) {
+      setIsSuccess(false);
+      setMessage("رمز عبور نباید بیشتر از ۱۲۸ کاراکتر باشد");
       return;
     }
 
@@ -56,9 +86,9 @@ export default function SignUp() {
       return;
     }
 
-    if (!/^[A-Za-z0-9]+$/.test(password)) {
+    if (!/^[A-Za-z0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]+$/.test(password)) {
       setIsSuccess(false);
-      setMessage("رمز عبور فقط می‌تواند شامل حروف انگلیسی و اعداد باشد");
+      setMessage("رمز عبور شامل کاراکترهای غیرمجاز است");
       return;
     }
 
@@ -70,17 +100,57 @@ export default function SignUp() {
 
     try {
       setIsLoading(true);
-      await signup({ username: phone.trim(), password });
+      
+      const response = await signup({ 
+        username: username.trim(), 
+        email: email.trim(), 
+        password: password 
+      });
+      
+      if (response?.access) {
+        localStorage.setItem("accessToken", response.access);
+        localStorage.setItem("refreshToken", response.refresh);
+      }
+      
       await updateProfile({ name: username.trim() });
+      
       setIsSuccess(true);
       setMessage("ثبت نام با موفقیت انجام شد");
 
       setTimeout(() => {
         navigate("/profile");
       }, 800);
+      
     } catch (error) {
       setIsSuccess(false);
-      setMessage(error instanceof Error ? error.message : "ثبت نام ناموفق بود");
+    
+    if (error.response) {
+    const status = error.response.status;
+    const data = error.response.data;
+    
+    if (status === 409) {
+      setMessage("این نام کاربری قبلاً ثبت شده است");
+    } else if (status === 400) {
+      if (data?.username) {
+        setMessage(Array.isArray(data.username) ? data.username[0] : data.username);
+      } else if (data?.email) {
+        setMessage(Array.isArray(data.email) ? data.email[0] : data.email);
+      } else if (data?.password) {
+        setMessage(Array.isArray(data.password) ? data.password[0] : data.password);
+      } else if (data?.detail) {
+        setMessage(data.detail);
+      } else {
+        setMessage("اطلاعات وارد شده معتبر نیست");
+      }
+    } else if (status === 401) {
+      setMessage("احراز هویت ناموفق بود");
+    } else {
+      setMessage(data?.detail || "خطا در ارتباط با سرور");
+    }
+  } else {
+
+    setMessage(error.message || "ثبت نام ناموفق بود");
+  }
     } finally {
       setIsLoading(false);
     }
@@ -89,9 +159,7 @@ export default function SignUp() {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-lg p-8">
-        <h1 className="text-4xl text-center font-bold mb-8">
-          ثبت نام
-        </h1>
+        <h1 className="text-4xl text-center font-bold mb-8">ثبت نام</h1>
 
         <div className="space-y-4">
           <input
@@ -99,15 +167,17 @@ export default function SignUp() {
             placeholder="نام کاربری"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full p-4 rounded-xl border"
+            className="w-full p-4 rounded-xl border focus:outline-none focus:ring-2 focus:ring-green-500"
+            disabled={isLoading}
           />
 
           <input
-            type="tel"
-            placeholder="شماره تلفن"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="w-full p-4 rounded-xl border"
+            type="email"
+            placeholder="ایمیل"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full p-4 rounded-xl border focus:outline-none focus:ring-2 focus:ring-green-500"
+            disabled={isLoading}
           />
 
           <div className="relative">
@@ -116,53 +186,37 @@ export default function SignUp() {
               placeholder="رمز عبور"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full p-4 rounded-xl border pl-12"
+              className="w-full p-4 rounded-xl border pl-12 focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isLoading}
             />
 
             <button
               type="button"
-              onClick={() =>
-                setShowPassword(!showPassword)
-              }
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+              disabled={isLoading}
             >
-              {showPassword ? (
-                <Eye size={20} />
-              ) : (
-                <EyeOff size={20} />
-              )}
+              {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
           </div>
 
           <div className="relative">
             <input
-              type={
-                showConfirmPassword
-                  ? "text"
-                  : "password"
-              }
+              type={showConfirmPassword ? "text" : "password"}
               placeholder="تکرار رمز عبور"
               value={confirmPassword}
-              onChange={(e) =>
-                setConfirmPassword(e.target.value)
-              }
-              className="w-full p-4 rounded-xl border pl-12"
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full p-4 rounded-xl border pl-12 focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={isLoading}
             />
 
             <button
               type="button"
-              onClick={() =>
-                setShowConfirmPassword(
-                  !showConfirmPassword
-                )
-              }
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+              disabled={isLoading}
             >
-              {showConfirmPassword ? (
-                <Eye size={20} />
-              ) : (
-                <EyeOff size={20} />
-              )}
+              {showConfirmPassword ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
           </div>
         </div>
@@ -170,9 +224,7 @@ export default function SignUp() {
         {message && (
           <p
             className={`text-sm mt-4 text-center ${
-              isSuccess
-                ? "text-green-600"
-                : "text-red-500"
+              isSuccess ? "text-green-600" : "text-red-500"
             }`}
           >
             {message}
@@ -182,7 +234,7 @@ export default function SignUp() {
         <button
           onClick={handleRegister}
           disabled={isLoading}
-          className="w-full mt-8 bg-green-600 hover:bg-green-700 disabled:bg-green-300 text-white py-4 rounded-full text-xl"
+          className="w-full mt-8 bg-green-600 hover:bg-green-700 disabled:bg-green-300 disabled:cursor-not-allowed text-white py-4 rounded-full text-xl transition-colors"
         >
           {isLoading ? "در حال ثبت نام..." : "ثبت نام"}
         </button>
@@ -190,7 +242,7 @@ export default function SignUp() {
         <div className="text-center mt-6">
           <Link
             to="/"
-            className="text-indigo-600 font-semibold"
+            className="text-indigo-600 font-semibold hover:text-indigo-800 transition-colors"
           >
             بازگشت به ورود
           </Link>
