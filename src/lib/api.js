@@ -1,6 +1,5 @@
 const API_BASE_URL = "https://homie-restapi.darkube.ir";
 
-
 const ACCESS_TOKEN_KEY = "hamkhoone_access_token";
 const REFRESH_TOKEN_KEY = "hamkhoone_refresh_token";
 
@@ -16,7 +15,6 @@ export function setTokenPair(tokens) {
   if (tokens?.access) {
     localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
   }
-
   if (tokens?.refresh) {
     localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
   }
@@ -30,8 +28,9 @@ export function clearTokenPair() {
 async function request(path, options = {}) {
   const headers = new Headers(options.headers ?? {});
   const token = getAccessToken();
+  const isFormData = options.body instanceof FormData;
 
-  if (!headers.has("Content-Type") && options.body) {
+  if (!isFormData && !headers.has("Content-Type") && options.body) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -41,13 +40,13 @@ async function request(path, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers,
+    headers: isFormData ? undefined : headers,
   });
 
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
 
-  if (!response.ok) {
+ if (!response.ok) {
     const error = new Error(
       data?.detail || 
       data?.message || 
@@ -69,7 +68,10 @@ async function request(path, options = {}) {
 export async function login(username, password) {
   const tokens = await request("/api/profile/auth/login/", {
     method: "POST",
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ 
+      username: username.trim(), 
+      password: password 
+    }),
   });
   setTokenPair(tokens);
   return tokens;
@@ -96,6 +98,27 @@ export function updateProfile(payload) {
   return request("/api/profile/profile/update/", {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export function listProfileTags() {
+  return request("/api/profile/list-tags/");
+}
+
+export function getUserTags(userId) {
+  return request(`/api/profile/users/${userId}/list-tags/`);
+}
+
+export function addTagToUser(userId, tagId) {
+  return request(`/api/profile/users/${userId}/tags/add/`, {
+    method: "POST",
+    body: JSON.stringify({ tag: tagId }),
+  });
+}
+
+export function removeTagFromUser(userId, tagId) {
+  return request(`/api/profile/users/${userId}/tags/${tagId}/delete/`, {
+    method: "DELETE",
   });
 }
 
@@ -176,3 +199,40 @@ export function acceptGroupInvite(inviteId) {
     method: "POST",
   });
 }
+
+export function getGroupMessages(groupId) {
+  return request(`/api/group/${groupId}/messages/`);
+}
+
+export function sendGroupMessage(groupId, content) {
+  return request(`/api/group/${groupId}/messages/`, {
+    method: "POST",
+    body: JSON.stringify({ content }),
+  });
+}
+
+export function getUserVectors() {
+  return request("/api/profile/user-vector/get/");
+}
+
+export function createUserVector(data) {
+  return request("/api/profile/user-vector/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateUserVector(id, data) {
+  return request(`/api/profile/user-vector/update/${id}/`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export function patchUserVector(id, data) {
+  return request(`/api/profile/user-vector/update/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+

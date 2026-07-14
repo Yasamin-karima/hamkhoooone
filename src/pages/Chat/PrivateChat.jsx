@@ -41,7 +41,6 @@ export default function PrivateChat({ chat, messages: initialMessages, pendingRe
                     <img src={chat.profileImage || (chat.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} alt="" className="w-10 h-10 rounded-full object-cover"/>
                     <div>
                         <h3 className="font-bold text-gray-800">{chat.fullName}</h3>
-                        <p className="text-xs text-green-500">آنلاین</p>
                     </div>
                 </div>
             </div>
@@ -56,14 +55,6 @@ export default function PrivateChat({ chat, messages: initialMessages, pendingRe
 
                 {showMenu && (
                     <div className="absolute left-0 top-12 w-48 bg-white rounded-2xl shadow-lg p-2 border border-gray-100 z-20">
-                        <button
-                            onClick={handleClearHistory}
-                            className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700"
-                        >
-                            <Trash2 size={16} />
-                            پاک کردن تاریخچه
-                        </button>
-
                         <button
                             onClick={() => {
                                 onDeleteChat(chat.id);
