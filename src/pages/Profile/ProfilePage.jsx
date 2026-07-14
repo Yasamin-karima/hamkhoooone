@@ -4,7 +4,7 @@ import HousingSection from "./HousingSection";
 import BadgesSection from "./BadgesSection";
 import PsychologySection from "./PsychologySection";
 import BottomNav from "../BottomNav";
-import { getProfile } from "../../lib/api";
+import { getProfile, listProfileTags, getUserTags, addTagToUser, removeTagFromUser } from "../../lib/api";
 
 function calculateAge(birthDate) {
   if (!birthDate) return null;
@@ -153,6 +153,8 @@ export default function ProfilePage() {
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [showCompletionWarning, setShowCompletionWarning] = useState(false);
+  const [availableTags, setAvailableTags] = useState([]);
+  const [tagSearch, setTagSearch] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -160,9 +162,28 @@ export default function ProfilePage() {
     async function loadProfile() {
       try {
         setIsLoading(true);
-        const profile = await getProfile();
+        const [profile, allTags] = await Promise.all([
+          getProfile(),
+          listProfileTags()
+        ]);
+        
         if (isMounted) {
           setUser(mapProfileToUser(profile));
+          setAvailableTags(allTags.results || []);
+          
+          if (profile.id) {
+            const userTags = await getUserTags(profile.id);
+            if (isMounted && userTags.results) {
+              setUser(prev => ({
+                ...prev,
+                tags: userTags.results.map(t => ({
+                  id: t.id,
+                  tag: t.tag,
+                  name: t.tag_detail?.name || ""
+                }))
+              }));
+            }
+          }
           setLoadError("");
         }
       } catch (error) {
@@ -183,21 +204,39 @@ export default function ProfilePage() {
     };
   }, []);
 
-  const availableTags = [
-    "برونگرا", "درونگرا", "کتابخوان", "ورزشکار", "اجتماعی",
-    "هنری", "مهمانی", "ساکت", "مسئولیت‌پذیر", "خلاق",
-    "سالمند", "مطالعه‌گر", "پر انرژی", "آرام", "شب‌زنده‌دار",
-    "کم‌تحرک", "فعال", "منظم", "طبیعت‌دوست",
-  ];
+  const addTag = async (tagId, tagName) => {
+    if (!user.id) return;
+    if (user.tags.length >= 6) {
+      alert("حداکثر ۶ تگ می‌توانید انتخاب کنید");
+      return;
+    }
+    if (user.tags.some(t => t.tag === tagId)) return;
 
-  const addTag = (tag) => {
-    if (!user.tags.includes(tag)) {
-      setUser({ ...user, tags: [...user.tags, tag] });
+    try {
+      await addTagToUser(user.id, tagId);
+      setUser(prev => ({
+        ...prev,
+        tags: [...prev.tags, { id: Date.now(), tag: tagId, name: tagName }]
+      }));
+    } catch (error) {
+      console.log(error);
+      alert("خطا در افزودن تگ");
     }
   };
 
-  const removeTag = (tag) => {
-    setUser({ ...user, tags: user.tags.filter((t) => t !== tag) });
+  const removeTag = async (tagId) => {
+    if (!user.id) return;
+
+    try {
+      await removeTagFromUser(user.id, tagId);
+      setUser(prev => ({
+        ...prev,
+        tags: prev.tags.filter(t => t.tag !== tagId)
+      }));
+    } catch (error) {
+      console.log(error);
+      alert("خطا در حذف تگ");
+    }
   };
 
   const handleNavigation = (path) => {
@@ -207,6 +246,10 @@ export default function ProfilePage() {
       return;
     }
   };
+
+  const filteredTags = availableTags.filter(tag =>
+    tag.name?.toLowerCase().includes(tagSearch.toLowerCase())
+  );
 
   if (isLoading) {
     return (
@@ -237,7 +280,16 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="lg:mt-20 space-y-6">
-            <ProfileInfoCard user={user} setUser={setUser} />
+            <ProfileInfoCard 
+              user={user} 
+              setUser={setUser}
+              availableTags={availableTags}
+              tagSearch={tagSearch}
+              setTagSearch={setTagSearch}
+              filteredTags={filteredTags}
+              addTag={addTag}
+              removeTag={removeTag}
+            />
           </div>
 
           <div className="space-y-6">

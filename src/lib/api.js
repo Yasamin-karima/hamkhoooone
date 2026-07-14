@@ -84,6 +84,27 @@ export function updateProfile(payload) {
   });
 }
 
+export function listProfileTags() {
+  return request("/api/profile/list-tags/");
+}
+
+export function getUserTags(userId) {
+  return request(`/api/profile/users/${userId}/list-tags/`);
+}
+
+export function addTagToUser(userId, tagId) {
+  return request(`/api/profile/users/${userId}/tags/add/`, {
+    method: "POST",
+    body: JSON.stringify({ tag: tagId }),
+  });
+}
+
+export function removeTagFromUser(userId, tagId) {
+  return request(`/api/profile/users/${userId}/tags/${tagId}/delete/`, {
+    method: "DELETE",
+  });
+}
+
 export function listUsers() {
   return request("/api/profile/list-users/");
 }
