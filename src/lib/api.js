@@ -48,8 +48,19 @@ async function request(path, options = {}) {
   const data = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
-    const detail = data?.detail || data?.message || "خطا در ارتباط با سرور";
-    throw new Error(typeof detail === "string" ? detail : "خطا در ارتباط با سرور");
+    const error = new Error(
+      data?.detail || 
+      data?.message || 
+      response.statusText || 
+      "خطا در ارتباط با سرور"
+    );
+     error.response = {
+      status: response.status,
+      statusText: response.statusText,
+      data: data,
+    };
+    
+    throw error;
   }
 
   return data;
@@ -64,10 +75,14 @@ export async function login(username, password) {
   return tokens;
 }
 
-export async function signup({ username, password, phone }) {
+export async function signup({ username, password, email }) {
   const tokens = await request("/api/profile/auth/signup/", {
     method: "POST",
-    body: JSON.stringify({ username, password, phone: phone || "" }),
+    body: JSON.stringify({ 
+      username, 
+      password, 
+      email  
+    }),
   });
   setTokenPair(tokens);
   return tokens;
@@ -99,29 +114,24 @@ export function createGroup(data) {
   });
 }
 
-// GET /api/group/list-all/
 export function listAllGroups() {
   return request("/api/group/list-all/");
 }
 
-// GET /api/group/list-mine/
 export function listMyGroups() {
   return request("/api/group/list-mine/");
 }
 
-// GET /api/group/list-member/{group_id}/
 export function getGroupMembers(groupId) {
   return request(`/api/group/list-member/${groupId}/`);
 }
 
-// DELETE /api/group/{group_id}/delete/
 export function deleteGroup(groupId) {
   return request(`/api/group/${groupId}/delete/`, {
     method: "DELETE",
   });
 }
 
-// POST /api/group/{group_id}/invite/
 export function inviteToGroup(groupId, userId) {
   return request(`/api/group/${groupId}/invite/`, {
     method: "POST",
@@ -129,64 +139,40 @@ export function inviteToGroup(groupId, userId) {
   });
 }
 
-// DELETE /api/group/{group_id}/leave/
 export function leaveGroup(groupId) {
   return request(`/api/group/${groupId}/leave/`, {
     method: "DELETE",
   });
 }
 
-// DELETE /api/group/{group_id}/members/{user_id}/remove/
 export function removeMemberFromGroup(groupId, userId) {
   return request(`/api/group/${groupId}/members/${userId}/remove/`, {
     method: "DELETE",
   });
 }
 
-// POST /api/group/{group_id}/request/
 export function sendGroupJoinRequest(groupId) {
   return request(`/api/group/${groupId}/request/`, {
     method: "POST",
   });
 }
 
-// GET /api/group/{group_id}/requests/
 export function getGroupRequests(groupId) {
   return request(`/api/group/${groupId}/requests/`);
 }
 
-// POST /api/group/{group_id}/requests/{request_id}/accept/
 export function acceptGroupRequest(groupId, requestId) {
   return request(`/api/group/${groupId}/requests/${requestId}/accept/`, {
     method: "POST",
   });
 }
 
-// GET /api/group/invites/
 export function getGroupInvites() {
   return request("/api/group/invites/");
 }
 
-// POST /api/group/invites/{invite_id}/accept/
 export function acceptGroupInvite(inviteId) {
   return request(`/api/group/invites/${inviteId}/accept/`, {
     method: "POST",
-  });
-}
-
-// ==================== توابع کمکی برای چت ====================
-
-// اگر بخش جداگانه‌ای برای پیام‌ها دارید، از Swagger ببینید
-// فعلاً اینها رو بر اساس نیاز اضافه می‌کنیم
-
-export function getGroupMessages(groupId) {
-  // اگر توی Swagger هست، آدرس رو اصلاح کنید
-  return request(`/api/group/${groupId}/messages/`);
-}
-
-export function sendGroupMessage(groupId, content) {
-  return request(`/api/group/${groupId}/messages/`, {
-    method: "POST",
-    body: JSON.stringify({ content }),
   });
 }
