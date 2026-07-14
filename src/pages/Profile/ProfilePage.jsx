@@ -2,15 +2,14 @@ import { useEffect, useState } from "react";
 import ProfileInfoCard from "./ProfileInfoCard";
 import HousingSection from "./HousingSection";
 import BadgesSection from "./BadgesSection";
-
 import PsychologySection from "./PsychologySection";
 import BottomNav from "../BottomNav";
 import { getProfile } from "../../lib/api";
 
 function calculateAge(birthDate) {
-  if (!birthDate) return 30;
+  if (!birthDate) return null;
   const birth = new Date(birthDate);
-  if (Number.isNaN(birth.getTime())) return 30;
+  if (Number.isNaN(birth.getTime())) return null;
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
   const monthDelta = today.getMonth() - birth.getMonth();
@@ -21,116 +20,158 @@ function calculateAge(birthDate) {
 }
 
 function mapProfileToUser(profile) {
+  const defaultImage = profile.gender === "male" 
+    ? "/images/default-male.png" 
+    : "/images/default-female.png";
+
   return {
-    fullName: profile.name || profile.username || "کاربر هم‌خونه",
+    id: profile.id || "",
     username: profile.username || "",
-    gender: profile.gender || "female",
+    fullName: profile.name || "",
+    phone: profile.phone || null,
+    phoneVerified: profile.phone_verified || false,
+    email: profile.email || "",
+    emailVerified: profile.email_verified || false,
+    profileImage: profile.picture || defaultImage,
+    gender: profile.gender || "male",
     age: calculateAge(profile.birth_date),
-    profileImage: profile.picture || null,
-    haveHouse: false,
-    about: profile.bio || "هنوز توضیحی ثبت نشده است.",
+    about: profile.bio || "",
     rentBudget: profile.budget_min ?? "",
     depositBudget: profile.budget_max ?? "",
-    deadline: "۳۰ روز",
-    city: "تهران",
-    neighborhood: "",
+    haveHouse: profile.have_house || false,
+    city: profile.city || "",
+    neighborhood: profile.neighborhood || "",
+    deadline: profile.deadline || "",
     tags: [],
-    psychology: {
+    psychology: profile.psychology || {
       mbti: {
-        result: "ENTJ",
-        completed: true,
-        vectors: {
-          mbti: [0.68, 0.72, 0.65, 0.58, 0.62, 0.70, 0.55, 0.60],
-        },
+        result: "",
+        completed: false,
+        vectors: { mbti: [] }
       },
       big5: {
-        result: "EACNO",
-        completed: true,
-        vectors: {
-          big5: [0.72, 0.45, 0.88, 0.30, 0.65],
-        },
+        result: "",
+        completed: false,
+        vectors: { big5: [] }
       },
       disc: {
-        result: "DISC",
-        completed: true,
-        vectors: {
-          disc: [0.90, 0.85, 0.50, 0.45],
-        },
-      },
+        result: "",
+        completed: false,
+        vectors: { disc: [] }
+      }
     },
-    phoneNumber: profile.phone || null,
-    phoneVerified: Boolean(profile.phone),
-    email: profile.username?.includes("@") ? profile.username : "",
-    emailVerified: Boolean(profile.username?.includes("@")),
+    createdAt: profile.created_at || "",
+    updatedAt: profile.updated_at || "",
   };
+}
+
+function mapUserToProfilePayload(user) {
+  return {
+    name: user.fullName || "",
+    picture: user.profileImage || "",
+    gender: user.gender || "male",
+    bio: user.about || "",
+    budget_min: user.rentBudget || null,
+    budget_max: user.depositBudget || null,
+    have_house: user.haveHouse || false,
+    city: user.city || "",
+    neighborhood: user.neighborhood || "",
+    deadline: user.deadline || "",
+    phone: user.phone || null,
+    phone_verified: user.phoneVerified || false,
+    email: user.email || "",
+    email_verified: user.emailVerified || false,
+    psychology: user.psychology || null,
+  };
+}
+
+function isProfileComplete(user) {
+  const requiredFields = [
+    user.fullName,
+    user.gender,
+    user.about,
+    user.rentBudget,
+    user.depositBudget,
+    user.city,
+    user.neighborhood,
+  ];
+  return requiredFields.every(field => field && field.toString().trim() !== "");
+}
+
+function getMissingFields(user) {
+  const missing = [];
+  if (!user.fullName || !user.fullName.trim()) missing.push("نام و نام خانوادگی");
+  if (!user.gender) missing.push("جنسیت");
+  if (!user.about || !user.about.trim()) missing.push("درباره من");
+  if (!user.rentBudget || !user.rentBudget.toString().trim()) missing.push("بودجه اجاره");
+  if (!user.depositBudget || !user.depositBudget.toString().trim()) missing.push("بودجه رهن");
+  if (!user.city || !user.city.trim()) missing.push("شهر");
+  if (!user.neighborhood || !user.neighborhood.trim()) missing.push("محله");
+  return missing;
 }
 
 export default function ProfilePage() {
   const [user, setUser] = useState({
-    fullName: "زهرا محمدی",
-    username: "zahra_ad",
-    gender: "female",
-    age: 30,
+    id: "",
+    username: "",
+    fullName: "",
+    phone: null,
+    phoneVerified: false,
+    email: "",
+    emailVerified: false,
     profileImage: null,
+    gender: "male",
+    age: null,
+    about: "",
+    rentBudget: "",
+    depositBudget: "",
     haveHouse: false,
-    about: "دانشجوی مهندسی نرم افزار و به دنبال هم‌خانه‌ای منظم و اجتماعی.",
-    rentBudget: "۸ میلیون",
-    depositBudget: "۳۰۰ میلیون",
-    deadline: "۳۰ روز",
-    city: "تهران",
-    neighborhood: "ونک",
-    tags: ["برونگرا", "کتابخوان", "ورزشکار", "اجتماعی"],
+    city: "",
+    neighborhood: "",
+    deadline: "",
+    tags: [],
     psychology: {
       mbti: {
-        result: "ENTJ",
-        completed: true,
-        vectors: {
-          mbti: [0.68, 0.72, 0.65, 0.58, 0.62, 0.70, 0.55, 0.60]
-        }
+        result: "",
+        completed: false,
+        vectors: { mbti: [] }
       },
       big5: {
-        result: "EACNO",
-        completed: true,
-        vectors: {
-          big5: [0.72, 0.45, 0.88, 0.30, 0.65]
-        }
+        result: "",
+        completed: false,
+        vectors: { big5: [] }
       },
       disc: {
-        result: "DISC",
-        completed: true,
-        vectors: {
-          disc: [0.90, 0.85, 0.50, 0.45]
-        }
+        result: "",
+        completed: false,
+        vectors: { disc: [] }
       }
     },
-    phoneNumber: null,
-    phoneVerified: false,
-    email: "zahra@example.com",
-    emailVerified: true,
+    createdAt: "",
+    updatedAt: "",
   });
   const [loadError, setLoadError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [showCompletionWarning, setShowCompletionWarning] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadProfile() {
       try {
+        setIsLoading(true);
         const profile = await getProfile();
         if (isMounted) {
-          setUser((currentUser) => ({
-            ...currentUser,
-            ...mapProfileToUser(profile),
-            tags: currentUser.tags,
-            city: currentUser.city,
-            neighborhood: currentUser.neighborhood,
-            deadline: currentUser.deadline,
-            psychology: currentUser.psychology,
-          }));
+          setUser(mapProfileToUser(profile));
           setLoadError("");
         }
       } catch (error) {
         if (isMounted) {
           setLoadError(error instanceof Error ? error.message : "خطا در دریافت پروفایل");
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
         }
       }
     }
@@ -143,42 +184,40 @@ export default function ProfilePage() {
   }, []);
 
   const availableTags = [
-    "برونگرا",
-    "درونگرا",
-    "کتابخوان",
-    "ورزشکار",
-    "اجتماعی",
-    "هنری",
-    "مهمانی",
-    "ساکت",
-    "مسئولیت‌پذیر",
-    "خلاق",
-    "سالمند",
-    "مطالعه‌گر",
-    "پر انرژی",
-    "آرام",
-    "شب‌زنده‌دار",
-    "کم‌تحرک",
-    "فعال",
-    "منظم",
-    "طبیعت‌دوست",
+    "برونگرا", "درونگرا", "کتابخوان", "ورزشکار", "اجتماعی",
+    "هنری", "مهمانی", "ساکت", "مسئولیت‌پذیر", "خلاق",
+    "سالمند", "مطالعه‌گر", "پر انرژی", "آرام", "شب‌زنده‌دار",
+    "کم‌تحرک", "فعال", "منظم", "طبیعت‌دوست",
   ];
 
   const addTag = (tag) => {
     if (!user.tags.includes(tag)) {
-      setUser({
-        ...user,
-        tags: [...user.tags, tag],
-      });
+      setUser({ ...user, tags: [...user.tags, tag] });
     }
   };
 
   const removeTag = (tag) => {
-    setUser({
-      ...user,
-      tags: user.tags.filter((t) => t !== tag),
-    });
+    setUser({ ...user, tags: user.tags.filter((t) => t !== tag) });
   };
+
+  const handleNavigation = (path) => {
+    if (!isProfileComplete(user)) {
+      setShowCompletionWarning(true);
+      setTimeout(() => setShowCompletionWarning(false), 5000);
+      return;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div dir="rtl" className="min-h-screen bg-[#f5f6fa] flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="mt-4 text-gray-600">در حال بارگذاری...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
@@ -186,6 +225,13 @@ export default function ProfilePage() {
         {loadError && (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center text-sm text-red-700">
             {loadError}
+          </div>
+        )}
+
+        {showCompletionWarning && (
+          <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 text-center text-sm text-yellow-700">
+            <p className="font-bold mb-2">لطفاً اطلاعات زیر را کامل کنید:</p>
+            <p>{getMissingFields(user).join("، ")}</p>
           </div>
         )}
 
@@ -202,7 +248,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <BottomNav />
+      <BottomNav onNavigate={handleNavigation} />
     </div>
   );
 }

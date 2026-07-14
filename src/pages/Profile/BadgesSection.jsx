@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Mail, Smartphone } from "lucide-react";
+import { updateProfile } from "../../lib/api";
 
 export default function BadgesSection({ user, setUser }) {
   const [editingField, setEditingField] = useState(null);
   const [editValue, setEditValue] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const startEditing = (field, currentValue) => {
     setEditingField(field);
@@ -15,65 +17,68 @@ export default function BadgesSection({ user, setUser }) {
     setEditValue("");
   };
 
-  const saveValue = () => {
-    if (editingField === "phone") {
-      setUser((prevUser) => ({
-        ...prevUser,
-        phoneNumber: editValue.trim(),
-        phoneVerified: editValue.trim() !== "",
-      }));
-    } else if (editingField === "email") {
-      setUser((prevUser) => ({
-        ...prevUser,
-        email: editValue.trim(),
-        emailVerified: editValue.trim() !== "",
-      }));
+  const saveValue = async () => {
+    if (isSaving) return;
+
+    try {
+      setIsSaving(true);
+      const payload = {};
+      
+      if (editingField === "phone") {
+        payload.phone = editValue.trim() || null;
+        payload.phone_verified = editValue.trim() !== "";
+      } else if (editingField === "email") {
+        payload.email = editValue.trim() || "";
+        payload.email_verified = editValue.trim() !== "";
+      }
+
+      const profile = await updateProfile(payload);
+
+      if (editingField === "phone") {
+        setUser((prevUser) => ({
+          ...prevUser,
+          phone: profile.phone || null,
+          phoneVerified: profile.phone_verified || false,
+        }));
+      } else if (editingField === "email") {
+        setUser((prevUser) => ({
+          ...prevUser,
+          email: profile.email || "",
+          emailVerified: profile.email_verified || false,
+        }));
+      }
+
+      setEditingField(null);
+      setEditValue("");
+    } catch (error) {
+      console.log(error);
+      alert("خطا در ذخیره‌سازی اطلاعات");
+    } finally {
+      setIsSaving(false);
     }
-    setEditingField(null);
-    setEditValue("");
   };
 
   const handleBoxClick = (field, currentValue) => {
     startEditing(field, currentValue);
   };
 
-  const phoneValue = user.phoneNumber || null;
-  const emailValue = user.email || null;
+  const phoneValue = user.phone || null;
+  const emailValue = user.email || "";
 
   return (
     <div className="bg-white rounded-[35px] p-5">
       <h2 className="font-bold text-xl mb-5">نشان‌ها</h2>
 
       <div className="hidden md:grid md:grid-cols-2 gap-4">
-        {/* Phone Number */}
         <div
           onClick={() => handleBoxClick("phone", phoneValue)}
           className={`
-            rounded-3xl
-            p-4
-            text-center
-            cursor-pointer
-            transition-all
-            duration-200
-            ${
-              editingField === "phone"
-                ? "ring-2 ring-blue-300 bg-blue-50"
-                : user.phoneVerified
-                ? "bg-green-50 hover:bg-green-100"
-                : "bg-red-50 hover:bg-red-100"
-            }
+            rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
+            ${editingField === "phone" ? "ring-2 ring-blue-300 bg-blue-50" : user.phoneVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Smartphone
-            className={`mx-auto ${
-              user.phoneVerified
-                ? "text-green-600"
-                : "text-red-600"
-            }`}
-          />
-
+          <Smartphone className={`mx-auto ${user.phoneVerified ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">تلفن همراه</p>
-
           {editingField === "phone" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
               <input
@@ -83,17 +88,20 @@ export default function BadgesSection({ user, setUser }) {
                 placeholder="شماره تلفن را وارد کنید"
                 className="w-full p-2 text-right border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
                 autoFocus
+                disabled={isSaving}
               />
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={saveValue}
-                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition"
+                  disabled={isSaving}
+                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition disabled:opacity-50"
                 >
-                  ثبت
+                  {isSaving ? "در حال ثبت..." : "ثبت"}
                 </button>
                 <button
                   onClick={cancelEditing}
-                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition"
+                  disabled={isSaving}
+                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition disabled:opacity-50"
                 >
                   انصراف
                 </button>
@@ -101,42 +109,20 @@ export default function BadgesSection({ user, setUser }) {
             </div>
           ) : (
             user.phoneVerified && (
-              <p className="text-xs text-gray-500 mt-1 truncate">
-                {phoneValue}
-              </p>
+              <p className="text-xs text-gray-500 mt-1 truncate">{phoneValue}</p>
             )
           )}
         </div>
 
-        {/* E-mail */}
         <div
           onClick={() => handleBoxClick("email", emailValue)}
           className={`
-            rounded-3xl
-            p-4
-            text-center
-            cursor-pointer
-            transition-all
-            duration-200
-            ${
-              editingField === "email"
-                ? "ring-2 ring-blue-300 bg-blue-50"
-                : user.emailVerified
-                ? "bg-green-50 hover:bg-green-100"
-                : "bg-red-50 hover:bg-red-100"
-            }
+            rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
+            ${editingField === "email" ? "ring-2 ring-blue-300 bg-blue-50" : user.emailVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Mail
-            className={`mx-auto ${
-              user.emailVerified
-                ? "text-green-600"
-                : "text-red-600"
-            }`}
-          />
-
+          <Mail className={`mx-auto ${user.emailVerified ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">ایمیل</p>
-
           {editingField === "email" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
               <input
@@ -146,17 +132,20 @@ export default function BadgesSection({ user, setUser }) {
                 placeholder="ایمیل را وارد کنید"
                 className="w-full p-2 text-right border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
                 autoFocus
+                disabled={isSaving}
               />
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={saveValue}
-                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition"
+                  disabled={isSaving}
+                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition disabled:opacity-50"
                 >
-                  ثبت
+                  {isSaving ? "در حال ثبت..." : "ثبت"}
                 </button>
                 <button
                   onClick={cancelEditing}
-                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition"
+                  disabled={isSaving}
+                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition disabled:opacity-50"
                 >
                   انصراف
                 </button>
@@ -164,44 +153,22 @@ export default function BadgesSection({ user, setUser }) {
             </div>
           ) : (
             user.emailVerified && (
-              <p className="text-xs text-gray-500 mt-1 truncate">
-                {emailValue}
-              </p>
+              <p className="text-xs text-gray-500 mt-1 truncate">{emailValue}</p>
             )
           )}
         </div>
       </div>
 
       <div className="flex flex-col gap-4 md:hidden">
-        {/* Phone Number */}
         <div
           onClick={() => handleBoxClick("phone", phoneValue)}
           className={`
-            rounded-3xl
-            p-4
-            text-center
-            cursor-pointer
-            transition-all
-            duration-200
-            ${
-              editingField === "phone"
-                ? "ring-2 ring-blue-300 bg-blue-50"
-                : user.phoneVerified
-                ? "bg-green-50 hover:bg-green-100"
-                : "bg-red-50 hover:bg-red-100"
-            }
+            rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
+            ${editingField === "phone" ? "ring-2 ring-blue-300 bg-blue-50" : user.phoneVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Smartphone
-            className={`mx-auto ${
-              user.phoneVerified
-                ? "text-green-600"
-                : "text-red-600"
-            }`}
-          />
-
+          <Smartphone className={`mx-auto ${user.phoneVerified ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">تلفن همراه</p>
-
           {editingField === "phone" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
               <input
@@ -211,17 +178,20 @@ export default function BadgesSection({ user, setUser }) {
                 placeholder="شماره تلفن را وارد کنید"
                 className="w-full p-2 text-right border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
                 autoFocus
+                disabled={isSaving}
               />
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={saveValue}
-                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition"
+                  disabled={isSaving}
+                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition disabled:opacity-50"
                 >
-                  ثبت
+                  {isSaving ? "در حال ثبت..." : "ثبت"}
                 </button>
                 <button
                   onClick={cancelEditing}
-                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition"
+                  disabled={isSaving}
+                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition disabled:opacity-50"
                 >
                   انصراف
                 </button>
@@ -229,42 +199,20 @@ export default function BadgesSection({ user, setUser }) {
             </div>
           ) : (
             user.phoneVerified && (
-              <p className="text-xs text-gray-500 mt-1 truncate">
-                {phoneValue}
-              </p>
+              <p className="text-xs text-gray-500 mt-1 truncate">{phoneValue}</p>
             )
           )}
         </div>
 
-        {/* E-mail */}
         <div
           onClick={() => handleBoxClick("email", emailValue)}
           className={`
-            rounded-3xl
-            p-4
-            text-center
-            cursor-pointer
-            transition-all
-            duration-200
-            ${
-              editingField === "email"
-                ? "ring-2 ring-blue-300 bg-blue-50"
-                : user.emailVerified
-                ? "bg-green-50 hover:bg-green-100"
-                : "bg-red-50 hover:bg-red-100"
-            }
+            rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
+            ${editingField === "email" ? "ring-2 ring-blue-300 bg-blue-50" : user.emailVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Mail
-            className={`mx-auto ${
-              user.emailVerified
-                ? "text-green-600"
-                : "text-red-600"
-            }`}
-          />
-
+          <Mail className={`mx-auto ${user.emailVerified ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">ایمیل</p>
-
           {editingField === "email" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
               <input
@@ -274,17 +222,20 @@ export default function BadgesSection({ user, setUser }) {
                 placeholder="ایمیل را وارد کنید"
                 className="w-full p-2 text-right border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
                 autoFocus
+                disabled={isSaving}
               />
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={saveValue}
-                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition"
+                  disabled={isSaving}
+                  className="save-button flex-1 px-3 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition disabled:opacity-50"
                 >
-                  ثبت
+                  {isSaving ? "در حال ثبت..." : "ثبت"}
                 </button>
                 <button
                   onClick={cancelEditing}
-                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition"
+                  disabled={isSaving}
+                  className="cancel-button flex-1 px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition disabled:opacity-50"
                 >
                   انصراف
                 </button>
@@ -292,9 +243,7 @@ export default function BadgesSection({ user, setUser }) {
             </div>
           ) : (
             user.emailVerified && (
-              <p className="text-xs text-gray-500 mt-1 truncate">
-                {emailValue}
-              </p>
+              <p className="text-xs text-gray-500 mt-1 truncate">{emailValue}</p>
             )
           )}
         </div>

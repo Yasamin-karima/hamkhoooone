@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { updateProfile } from "../../lib/api";
 
 export default function PsychologySection({ user, setUser }) {
   const [editingKey, setEditingKey] = useState(null);
   const [editValues, setEditValues] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
 
   const psychologyEntries = [
     {
@@ -79,23 +81,23 @@ export default function PsychologySection({ user, setUser }) {
     setEditValues({});
   };
 
-  const saveResult = () => {
-    if (!editingKey) return;
+  const saveResult = async () => {
+    if (!editingKey || isSaving) return;
 
     const testConfig = psychologyEntries.find((t) => t.key === editingKey);
     if (!testConfig) return;
 
+    const allFilled = testConfig.fields.every((field) => {
+      const value = parseFloat(editValues[field.key]);
+      return !isNaN(value) && value >= 0 && value <= 100;
+    });
+
+    if (!allFilled) {
+      alert("لطفاً تمام فیلدها را با مقادیر بین 0 تا 100 پر کنید.");
+      return;
+    }
+
     if (testConfig.key === "mbti") {
-      const allFilled = testConfig.fields.every((field) => {
-        const value = parseFloat(editValues[field.key]);
-        return !isNaN(value) && value >= 0 && value <= 100;
-      });
-
-      if (!allFilled) {
-        alert("لطفاً تمام فیلدها را با مقادیر بین 0 تا 100 پر کنید.");
-        return;
-      }
-
       const pairValid = testConfig.pairs.every((pair) => {
         const val1 = parseFloat(editValues[pair.key1]) || 0;
         const val2 = parseFloat(editValues[pair.key2]) || 0;
@@ -106,75 +108,58 @@ export default function PsychologySection({ user, setUser }) {
         alert("مجموع هر دو باید برابر 100 باشد.");
         return;
       }
+    }
+
+    try {
+      setIsSaving(true);
 
       const vectors = testConfig.fields.map((field) => {
         const value = parseFloat(editValues[field.key]);
         return isNaN(value) ? 0 : value / 100;
       });
 
-      const resultLetters = testConfig.pairs.map((pair) => {
-        const val1 = parseFloat(editValues[pair.key1]) || 0;
-        const val2 = parseFloat(editValues[pair.key2]) || 0;
-        return val1 >= 50 ? pair.key1 : pair.key2;
-      });
-      const result = resultLetters.join("");
-
-      setUser((prevUser) => ({
-        ...prevUser,
-        psychology: {
-          ...prevUser.psychology,
-          [editingKey]: {
-            result: result,
-            completed: true,
-            vectors: {
-              ...prevUser.psychology?.[editingKey]?.vectors,
-              [testConfig.vectorKey]: vectors,
-            },
-          },
-        },
-      }));
-
-      setEditingKey(null);
-      setEditValues({});
-    } else {
-      const allFilled = testConfig.fields.every((field) => {
-        const value = parseFloat(editValues[field.key]);
-        return !isNaN(value) && value >= 0 && value <= 100;
-      });
-
-      if (!allFilled) {
-        alert("لطفاً تمام فیلدها را با مقادیر بین 0 تا 100 پر کنید.");
-        return;
+      let result;
+      if (testConfig.key === "mbti") {
+        const resultLetters = testConfig.pairs.map((pair) => {
+          const val1 = parseFloat(editValues[pair.key1]) || 0;
+          const val2 = parseFloat(editValues[pair.key2]) || 0;
+          return val1 >= 50 ? pair.key1 : pair.key2;
+        });
+        result = resultLetters.join("");
+      } else {
+        const resultLetters = testConfig.fields.map((field) => {
+          const value = parseFloat(editValues[field.key]) || 0;
+          return value >= 50 ? field.key : field.key.toLowerCase();
+        });
+        result = resultLetters.join("");
       }
 
-      const vectors = testConfig.fields.map((field) => {
-        const value = parseFloat(editValues[field.key]);
-        return isNaN(value) ? 0 : value / 100;
-      });
+      const newPsychology = {
+        ...user.psychology,
+        [editingKey]: {
+          result: result,
+          completed: true,
+          vectors: {
+            ...user.psychology?.[editingKey]?.vectors,
+            [testConfig.vectorKey]: vectors,
+          },
+        },
+      };
 
-      const resultLetters = testConfig.fields.map((field) => {
-        const value = parseFloat(editValues[field.key]) || 0;
-        return value >= 50 ? field.key : field.key.toLowerCase();
-      });
-      const result = resultLetters.join("");
+      const profile = await updateProfile({ psychology: newPsychology });
 
       setUser((prevUser) => ({
         ...prevUser,
-        psychology: {
-          ...prevUser.psychology,
-          [editingKey]: {
-            result: result,
-            completed: true,
-            vectors: {
-              ...prevUser.psychology?.[editingKey]?.vectors,
-              [testConfig.vectorKey]: vectors,
-            },
-          },
-        },
+        psychology: profile.psychology || newPsychology,
       }));
 
       setEditingKey(null);
       setEditValues({});
+    } catch (error) {
+      console.log(error);
+      alert("خطا در ذخیره‌سازی اطلاعات");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -252,6 +237,7 @@ export default function PsychologySection({ user, setUser }) {
                             className="field-input w-24 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
                             min="0"
                             max="100"
+                            disabled={isSaving}
                           />
                           <label className="text-sm font-medium text-gray-700 min-w-35">
                             {test.fields.find(f => f.key === pair.key2)?.label} :
@@ -270,6 +256,7 @@ export default function PsychologySection({ user, setUser }) {
                             className="field-input w-24 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
                             min="0"
                             max="100"
+                            disabled={isSaving}
                           />
                         </div>
                       ))
@@ -289,6 +276,7 @@ export default function PsychologySection({ user, setUser }) {
                             className="field-input w-32 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
                             min="0"
                             max="100"
+                            disabled={isSaving}
                           />
                         </div>
                       ))
@@ -296,13 +284,15 @@ export default function PsychologySection({ user, setUser }) {
                     <div className="flex gap-2 mt-4">
                       <button
                         onClick={saveResult}
-                        className="save-button px-4 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition"
+                        disabled={isSaving}
+                        className="save-button px-4 py-1.5 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition disabled:opacity-50"
                       >
-                        ثبت
+                        {isSaving ? "در حال ثبت..." : "ثبت"}
                       </button>
                       <button
                         onClick={cancelEditing}
-                        className="cancel-button px-4 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition"
+                        disabled={isSaving}
+                        className="cancel-button px-4 py-1.5 bg-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-400 transition disabled:opacity-50"
                       >
                         انصراف
                       </button>

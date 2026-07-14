@@ -1,4 +1,3 @@
-// src/pages/Profile/ProfileInfoCard.jsx
 import {
   Camera,
   Pencil,
@@ -15,30 +14,59 @@ function normalizeNumber(value) {
     .replace(/[٠-٩]/g, (digit) => arabicDigits.indexOf(digit))
     .replace(/,/g, ".")
     .replace(/[^\d.]/g, "");
-
   return normalized || null;
 }
 
 function mapUserToProfilePayload(user) {
   return {
     name: user.fullName || "",
-    picture: user.profileImage || "",
-    gender: user.gender || "female",
+    gender: user.gender || "male",
     bio: user.about || "",
     budget_min: normalizeNumber(user.rentBudget),
     budget_max: normalizeNumber(user.depositBudget),
+    have_house: user.haveHouse || false,
+    city: user.city || "",
+    neighborhood: user.neighborhood || "",
+    deadline: user.deadline || "",
   };
 }
 
 export default function ProfileInfoCard({ user, setUser }) {
   const [isEditing, setIsEditing] = useState(false);
-  const [usernameError, setUsernameError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const defaultMaleImage = "/images/default-male.png";
+  const defaultFemaleImage = "/images/default-female.png";
+
+  const profileImage =
+    user.profileImage ||
+    (user.gender === "male" ? defaultMaleImage : defaultFemaleImage);
 
   const saveProfile = async () => {
+    if (isSaving) return;
+
     try {
+      setIsSaving(true);
       setSaveError("");
-      const profile = await updateProfile(mapUserToProfilePayload(user));
+
+      let payload;
+      if (selectedFile) {
+        const formData = new FormData();
+        const data = mapUserToProfilePayload(user);
+        Object.keys(data).forEach(key => {
+          if (data[key] !== undefined && data[key] !== null) {
+            formData.append(key, data[key]);
+          }
+        });
+        formData.append("picture", selectedFile);
+        payload = formData;
+      } else {
+        payload = mapUserToProfilePayload(user);
+      }
+
+      const profile = await updateProfile(payload);
 
       setUser({
         ...user,
@@ -48,32 +76,33 @@ export default function ProfileInfoCard({ user, setUser }) {
         rentBudget: profile.budget_min ?? user.rentBudget,
         depositBudget: profile.budget_max ?? user.depositBudget,
         profileImage: profile.picture || user.profileImage,
+        haveHouse: profile.have_house ?? user.haveHouse,
+        city: profile.city ?? user.city,
+        neighborhood: profile.neighborhood ?? user.neighborhood,
+        deadline: profile.deadline ?? user.deadline,
       });
+      setSelectedFile(null);
       setIsEditing(false);
-      setUsernameError("");
       setSaveError("");
     } catch (error) {
       console.log(error);
       setSaveError("خطا در ارتباط با سرور");
+    } finally {
+      setIsSaving(false);
     }
   };
-
-  const defaultMaleImage = "/images/default-male.png";
-  const defaultFemaleImage = "/images/default-female.png";
-
-  const profileImage =
-    user.profileImage ||
-    (user.gender === "male" ? defaultMaleImage : defaultFemaleImage);
 
   const handleImageUpload = (event) => {
     const file = event.target.files[0];
     if (!file) return;
+    setSelectedFile(file);
     const imageUrl = URL.createObjectURL(file);
     setUser({
       ...user,
       profileImage: imageUrl,
     });
   };
+
 
   const availableTags = [
     "برونگرا",
@@ -149,34 +178,9 @@ export default function ProfileInfoCard({ user, setUser }) {
           <h1 className="mt-4 text-3xl font-bold">{user.fullName}</h1>
         )}
 
-        {isEditing ? (
-          <div className="mt-1 flex flex-col items-center gap-1">
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-gray-400 text-sm">@</span>
-              <input
-                value={user.username || ""}
-                onChange={(e) => {
-                  setUser({
-                    ...user,
-                    username: e.target.value,
-                  });
-                  setUsernameError("");
-                }}
-                placeholder="نام کاربری"
-                className="text-center text-sm text-gray-500 border-2 border-indigo-400 bg-yellow-50 rounded-lg p-1 px-3"
-              />
-            </div>
-            {usernameError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-lg text-sm max-w-md">
-                {usernameError}
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-gray-400 mt-1">
-            @{user.username || user.fullName.replace(/\s/g, "").toLowerCase()}
-          </p>
-        )}
+        <p className="text-sm text-gray-400 mt-1">
+          @{user.username || user.fullName.replace(/\s/g, "").toLowerCase()}
+        </p>
 
         <div className="mt-2 text-gray-500 space-y-1">
           {isEditing ? (
@@ -227,10 +231,11 @@ export default function ProfileInfoCard({ user, setUser }) {
                 setIsEditing(true);
               }
             }}
-            className="flex items-center gap-1 text-indigo-600 text-sm whitespace-nowrap shrink-0"
+            disabled={isSaving}
+            className="flex items-center gap-1 text-indigo-600 text-sm whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Pencil size={16} />
-            <span>{isEditing ? "ثبت" : "ویرایش"}</span>
+            <span>{isEditing ? (isSaving ? "در حال ثبت..." : "ثبت") : "ویرایش"}</span>
           </button>
         </div>
 
