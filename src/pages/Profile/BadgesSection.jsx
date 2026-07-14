@@ -25,11 +25,9 @@ export default function BadgesSection({ user, setUser }) {
       const payload = {};
       
       if (editingField === "phone") {
-        payload.phone = editValue.trim() || null;
-        payload.phone_verified = editValue.trim() !== "";
+        payload.phone = editValue.trim() || "";
       } else if (editingField === "email") {
         payload.email = editValue.trim() || "";
-        payload.email_verified = editValue.trim() !== "";
       }
 
       const profile = await updateProfile(payload);
@@ -38,13 +36,11 @@ export default function BadgesSection({ user, setUser }) {
         setUser((prevUser) => ({
           ...prevUser,
           phone: profile.phone || null,
-          phoneVerified: profile.phone_verified || false,
         }));
       } else if (editingField === "email") {
         setUser((prevUser) => ({
           ...prevUser,
           email: profile.email || "",
-          emailVerified: profile.email_verified || false,
         }));
       }
 
@@ -58,12 +54,10 @@ export default function BadgesSection({ user, setUser }) {
     }
   };
 
-  const handleBoxClick = (field, currentValue) => {
-    startEditing(field, currentValue);
-  };
-
   const phoneValue = user.phone || null;
   const emailValue = user.email || "";
+  const hasPhone = phoneValue && phoneValue.trim() !== "";
+  const hasEmail = emailValue && emailValue.trim() !== "";
 
   return (
     <div className="bg-white rounded-[35px] p-5">
@@ -71,13 +65,13 @@ export default function BadgesSection({ user, setUser }) {
 
       <div className="hidden md:grid md:grid-cols-2 gap-4">
         <div
-          onClick={() => handleBoxClick("phone", phoneValue)}
+          onClick={() => startEditing("phone", phoneValue)}
           className={`
             rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
-            ${editingField === "phone" ? "ring-2 ring-blue-300 bg-blue-50" : user.phoneVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
+            ${editingField === "phone" ? "ring-2 ring-blue-300 bg-blue-50" : hasPhone ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Smartphone className={`mx-auto ${user.phoneVerified ? "text-green-600" : "text-red-600"}`} />
+          <Smartphone className={`mx-auto ${hasPhone ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">تلفن همراه</p>
           {editingField === "phone" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
@@ -108,20 +102,20 @@ export default function BadgesSection({ user, setUser }) {
               </div>
             </div>
           ) : (
-            user.phoneVerified && (
+            hasPhone && (
               <p className="text-xs text-gray-500 mt-1 truncate">{phoneValue}</p>
             )
           )}
         </div>
 
         <div
-          onClick={() => handleBoxClick("email", emailValue)}
+          onClick={() => startEditing("email", emailValue)}
           className={`
             rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
-            ${editingField === "email" ? "ring-2 ring-blue-300 bg-blue-50" : user.emailVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
+            ${editingField === "email" ? "ring-2 ring-blue-300 bg-blue-50" : hasEmail ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Mail className={`mx-auto ${user.emailVerified ? "text-green-600" : "text-red-600"}`} />
+          <Mail className={`mx-auto ${hasEmail ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">ایمیل</p>
           {editingField === "email" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
@@ -152,7 +146,7 @@ export default function BadgesSection({ user, setUser }) {
               </div>
             </div>
           ) : (
-            user.emailVerified && (
+            hasEmail && (
               <p className="text-xs text-gray-500 mt-1 truncate">{emailValue}</p>
             )
           )}
@@ -161,13 +155,13 @@ export default function BadgesSection({ user, setUser }) {
 
       <div className="flex flex-col gap-4 md:hidden">
         <div
-          onClick={() => handleBoxClick("phone", phoneValue)}
+          onClick={() => startEditing("phone", phoneValue)}
           className={`
             rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
-            ${editingField === "phone" ? "ring-2 ring-blue-300 bg-blue-50" : user.phoneVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
+            ${editingField === "phone" ? "ring-2 ring-blue-300 bg-blue-50" : hasPhone ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Smartphone className={`mx-auto ${user.phoneVerified ? "text-green-600" : "text-red-600"}`} />
+          <Smartphone className={`mx-auto ${hasPhone ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">تلفن همراه</p>
           {editingField === "phone" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
@@ -198,20 +192,20 @@ export default function BadgesSection({ user, setUser }) {
               </div>
             </div>
           ) : (
-            user.phoneVerified && (
+            hasPhone && (
               <p className="text-xs text-gray-500 mt-1 truncate">{phoneValue}</p>
             )
           )}
         </div>
 
         <div
-          onClick={() => handleBoxClick("email", emailValue)}
+          onClick={() => startEditing("email", emailValue)}
           className={`
             rounded-3xl p-4 text-center cursor-pointer transition-all duration-200
-            ${editingField === "email" ? "ring-2 ring-blue-300 bg-blue-50" : user.emailVerified ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
+            ${editingField === "email" ? "ring-2 ring-blue-300 bg-blue-50" : hasEmail ? "bg-green-50 hover:bg-green-100" : "bg-red-50 hover:bg-red-100"}
           `}
         >
-          <Mail className={`mx-auto ${user.emailVerified ? "text-green-600" : "text-red-600"}`} />
+          <Mail className={`mx-auto ${hasEmail ? "text-green-600" : "text-red-600"}`} />
           <p className="mt-2 text-sm">ایمیل</p>
           {editingField === "email" ? (
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
@@ -242,7 +236,7 @@ export default function BadgesSection({ user, setUser }) {
               </div>
             </div>
           ) : (
-            user.emailVerified && (
+            hasEmail && (
               <p className="text-xs text-gray-500 mt-1 truncate">{emailValue}</p>
             )
           )}

@@ -8,7 +8,7 @@ import { useState } from "react";
 import { updateProfile } from "../../lib/api";
 
 function normalizeNumber(value) {
-  const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
+  const persianDigits = "۰۱۲۳۴۵6۷۸۹";
   const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
   const normalized = String(value ?? "")
     .replace(/[۰-۹]/g, (digit) => persianDigits.indexOf(digit))
@@ -21,14 +21,15 @@ function normalizeNumber(value) {
 function mapUserToProfilePayload(user) {
   return {
     name: user.fullName || "",
+    username: user.username || "",
     gender: user.gender || "male",
     bio: user.about || "",
     budget_min: normalizeNumber(user.rentBudget),
     budget_max: normalizeNumber(user.depositBudget),
-    have_house: user.haveHouse || false,
     city: user.city || "",
     neighborhood: user.neighborhood || "",
-    deadline: user.deadline || "",
+    email: user.email || "",
+    phone: user.phone || null,
   };
 }
 
@@ -46,14 +47,14 @@ export default function ProfileInfoCard({
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
+  const [tempImage, setTempImage] = useState(null);
 
   const defaultMaleImage = "/images/default-male.png";
   const defaultFemaleImage = "/images/default-female.png";
 
-  const profileImage =
-    user.profileImage ||
-    (user.gender === "male" ? defaultMaleImage : defaultFemaleImage);
-
+  const gender = user.gender || "male";
+  const profileImage = tempImage || user.profileImage || (gender === "male" ? defaultMaleImage : defaultFemaleImage);
+  
   const saveProfile = async () => {
     if (isSaving) return;
 
@@ -61,19 +62,17 @@ export default function ProfileInfoCard({
       setIsSaving(true);
       setSaveError("");
 
-      let payload;
+      let payload = mapUserToProfilePayload(user);
+      
       if (selectedFile) {
         const formData = new FormData();
-        const data = mapUserToProfilePayload(user);
-        Object.keys(data).forEach(key => {
-          if (data[key] !== undefined && data[key] !== null) {
-            formData.append(key, data[key]);
+        Object.keys(payload).forEach(key => {
+          if (payload[key] !== undefined && payload[key] !== null) {
+            formData.append(key, payload[key]);
           }
         });
         formData.append("picture", selectedFile);
         payload = formData;
-      } else {
-        payload = mapUserToProfilePayload(user);
       }
 
       const profile = await updateProfile(payload);
@@ -81,17 +80,19 @@ export default function ProfileInfoCard({
       setUser({
         ...user,
         fullName: profile.name || user.fullName,
+        username: profile.username || user.username,
         gender: profile.gender || user.gender,
         about: profile.bio ?? user.about,
         rentBudget: profile.budget_min ?? user.rentBudget,
         depositBudget: profile.budget_max ?? user.depositBudget,
         profileImage: profile.picture || user.profileImage,
-        haveHouse: profile.have_house ?? user.haveHouse,
         city: profile.city ?? user.city,
         neighborhood: profile.neighborhood ?? user.neighborhood,
-        deadline: profile.deadline ?? user.deadline,
+        email: profile.email ?? user.email,
+        phone: profile.phone ?? user.phone,
       });
       setSelectedFile(null);
+      setTempImage(null);
       setIsEditing(false);
       setSaveError("");
     } catch (error) {
@@ -106,11 +107,15 @@ export default function ProfileInfoCard({
     const file = event.target.files[0];
     if (!file) return;
     setSelectedFile(file);
-    const imageUrl = URL.createObjectURL(file);
-    setUser({
-      ...user,
-      profileImage: imageUrl,
-    });
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setTempImage(e.target.result);
+    };
+    reader.onerror = () => {
+      
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -149,9 +154,28 @@ export default function ProfileInfoCard({
           <h1 className="mt-4 text-3xl font-bold">{user.fullName}</h1>
         )}
 
-        <p className="text-sm text-gray-400 mt-1">
-          @{user.username || user.fullName.replace(/\s/g, "").toLowerCase()}
-        </p>
+        {isEditing ? (
+          <div className="mt-1 flex flex-col items-center gap-1">
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-gray-400 text-sm">@</span>
+              <input
+                value={user.username || ""}
+                onChange={(e) =>
+                  setUser({
+                    ...user,
+                    username: e.target.value,
+                  })
+                }
+                placeholder="نام کاربری"
+                className="text-center text-sm text-gray-500 border-2 border-indigo-400 bg-yellow-50 rounded-lg p-1 px-3"
+              />
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-gray-400 mt-1">
+            @{user.username || "نام کاربری"}
+          </p>
+        )}
 
         <div className="mt-2 text-gray-500 space-y-1">
           {isEditing ? (
@@ -323,24 +347,6 @@ export default function ProfileInfoCard({
               <p className="font-bold">{user.depositBudget}</p>
             )}
           </div>
-
-          <div className="bg-gray-50 rounded-2xl p-4">
-            <p className="text-gray-500 text-sm">مهلت زمانی</p>
-            {isEditing ? (
-              <input
-                value={user.deadline}
-                onChange={(e) =>
-                  setUser({
-                    ...user,
-                    deadline: e.target.value,
-                  })
-                }
-                className="w-full border-2 border-indigo-400 rounded-lg p-2 bg-yellow-50 text-gray-700"
-              />
-            ) : (
-              <p className="font-bold">{user.deadline}</p>
-            )}
-          </div>
         </div>
       </div>
 
@@ -351,7 +357,7 @@ export default function ProfileInfoCard({
           <>
             <div className="mb-4">
               <p className="text-sm text-gray-500 mb-2">
-                هشتگ‌های من ({user.tags.length}/۶)
+                هشتگ‌های من ({user.tags.length}/6)
               </p>
               <div className="flex flex-wrap gap-2">
                 {user.tags.map((tag) => (
@@ -361,7 +367,7 @@ export default function ProfileInfoCard({
                   >
                     #{tag.name}
                     <button
-                      onClick={() => removeTag(tag.tag)}
+                      onClick={() => removeTag(tag.id)}
                       className="text-indigo-400 hover:text-red-500 transition"
                     >
                       <X size={14} />
@@ -409,7 +415,7 @@ export default function ProfileInfoCard({
                 )}
               </div>
               {user.tags.length >= 6 && (
-                <p className="text-xs text-red-500 mt-2">حداکثر ۶ تگ می‌توانید انتخاب کنید</p>
+                <p className="text-xs text-red-500 mt-2">حداکثر 6 تگ می‌توانید انتخاب کنید</p>
               )}
             </div>
           </>

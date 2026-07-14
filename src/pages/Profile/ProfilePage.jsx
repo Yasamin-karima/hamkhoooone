@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ProfileInfoCard from "./ProfileInfoCard";
 import HousingSection from "./HousingSection";
 import BadgesSection from "./BadgesSection";
 import PsychologySection from "./PsychologySection";
 import BottomNav from "../BottomNav";
-import { getProfile, listProfileTags, getUserTags, addTagToUser, removeTagFromUser } from "../../lib/api";
+import { getProfile, listProfileTags, getUserTags, addTagToUser, removeTagFromUser, getUserVectors } from "../../lib/api";
 
 function calculateAge(birthDate) {
   if (!birthDate) return null;
@@ -20,69 +21,44 @@ function calculateAge(birthDate) {
 }
 
 function mapProfileToUser(profile) {
-  const defaultImage = profile.gender === "male" 
+  const gender = profile.gender || "male";
+  const defaultImage = gender === "male" 
     ? "/images/default-male.png" 
     : "/images/default-female.png";
 
   return {
     id: profile.id || "",
-    username: profile.username || "",
-    fullName: profile.name || "",
+    username: profile.username || "example",
+    fullName: profile.name || profile.username || "نام نام خانوادگی",
+    email: profile.email || null,
     phone: profile.phone || null,
-    phoneVerified: profile.phone_verified || false,
-    email: profile.email || "",
-    emailVerified: profile.email_verified || false,
     profileImage: profile.picture || defaultImage,
-    gender: profile.gender || "male",
+    gender: gender,
     age: calculateAge(profile.birth_date),
     about: profile.bio || "",
     rentBudget: profile.budget_min ?? "",
     depositBudget: profile.budget_max ?? "",
-    haveHouse: profile.have_house || false,
     city: profile.city || "",
     neighborhood: profile.neighborhood || "",
-    deadline: profile.deadline || "",
     tags: [],
-    psychology: profile.psychology || {
-      mbti: {
-        result: "",
-        completed: false,
-        vectors: { mbti: [] }
-      },
-      big5: {
-        result: "",
-        completed: false,
-        vectors: { big5: [] }
-      },
-      disc: {
-        result: "",
-        completed: false,
-        vectors: { disc: [] }
-      }
-    },
     createdAt: profile.created_at || "",
     updatedAt: profile.updated_at || "",
   };
 }
 
 function mapUserToProfilePayload(user) {
-  return {
-    name: user.fullName || "",
-    picture: user.profileImage || "",
-    gender: user.gender || "male",
-    bio: user.about || "",
-    budget_min: user.rentBudget || null,
-    budget_max: user.depositBudget || null,
-    have_house: user.haveHouse || false,
-    city: user.city || "",
-    neighborhood: user.neighborhood || "",
-    deadline: user.deadline || "",
-    phone: user.phone || null,
-    phone_verified: user.phoneVerified || false,
-    email: user.email || "",
-    email_verified: user.emailVerified || false,
-    psychology: user.psychology || null,
-  };
+  const payload = {};
+  if (user.fullName) payload.name = user.fullName;
+  if (user.username) payload.username = user.username;
+  if (user.gender) payload.gender = user.gender;
+  if (user.about) payload.bio = user.about;
+  if (user.rentBudget) payload.budget_min = user.rentBudget;
+  if (user.depositBudget) payload.budget_max = user.depositBudget;
+  if (user.city) payload.city = user.city;
+  if (user.neighborhood) payload.neighborhood = user.neighborhood;
+  if (user.email) payload.email = user.email;
+  if (user.phone) payload.phone = user.phone;
+  return payload;
 }
 
 function isProfileComplete(user) {
@@ -111,42 +87,22 @@ function getMissingFields(user) {
 }
 
 export default function ProfilePage() {
+  const navigate = useNavigate();
   const [user, setUser] = useState({
     id: "",
     username: "",
     fullName: "",
-    phone: null,
-    phoneVerified: false,
     email: "",
-    emailVerified: false,
+    phone: null,
     profileImage: null,
     gender: "male",
     age: null,
     about: "",
     rentBudget: "",
     depositBudget: "",
-    haveHouse: false,
     city: "",
     neighborhood: "",
-    deadline: "",
     tags: [],
-    psychology: {
-      mbti: {
-        result: "",
-        completed: false,
-        vectors: { mbti: [] }
-      },
-      big5: {
-        result: "",
-        completed: false,
-        vectors: { big5: [] }
-      },
-      disc: {
-        result: "",
-        completed: false,
-        vectors: { disc: [] }
-      }
-    },
     createdAt: "",
     updatedAt: "",
   });
@@ -155,6 +111,7 @@ export default function ProfilePage() {
   const [showCompletionWarning, setShowCompletionWarning] = useState(false);
   const [availableTags, setAvailableTags] = useState([]);
   const [tagSearch, setTagSearch] = useState("");
+  const [vectors, setVectors] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -172,16 +129,22 @@ export default function ProfilePage() {
           setAvailableTags(allTags.results || []);
           
           if (profile.id) {
-            const userTags = await getUserTags(profile.id);
-            if (isMounted && userTags.results) {
-              setUser(prev => ({
-                ...prev,
-                tags: userTags.results.map(t => ({
-                  id: t.id,
-                  tag: t.tag,
-                  name: t.tag_detail?.name || ""
-                }))
-              }));
+            try {
+              const userTags = await getUserTags(profile.id);
+              if (isMounted && userTags.results) {
+                setUser(prev => ({
+                  ...prev,
+                  tags: userTags.results.map(t => ({
+                    id: t.id,
+                    tag: t.tag,
+                    name: t.tag_detail?.name || ""
+                  }))
+                }));
+              }
+            } catch (tagError) {
+              if (isMounted) {
+                console.log("Error fetching tags:", tagError.message);
+              }
             }
           }
           setLoadError("");
@@ -213,10 +176,14 @@ export default function ProfilePage() {
     if (user.tags.some(t => t.tag === tagId)) return;
 
     try {
-      await addTagToUser(user.id, tagId);
+      const result = await addTagToUser(user.id, tagId);
       setUser(prev => ({
         ...prev,
-        tags: [...prev.tags, { id: Date.now(), tag: tagId, name: tagName }]
+        tags: [...prev.tags, { 
+          id: result.id,
+          tag: tagId,
+          name: tagName 
+        }]
       }));
     } catch (error) {
       console.log(error);
@@ -224,14 +191,13 @@ export default function ProfilePage() {
     }
   };
 
-  const removeTag = async (tagId) => {
+  const removeTag = async (membershipId) => {
     if (!user.id) return;
-
     try {
-      await removeTagFromUser(user.id, tagId);
+      await removeTagFromUser(user.id, membershipId);
       setUser(prev => ({
         ...prev,
-        tags: prev.tags.filter(t => t.tag !== tagId)
+        tags: prev.tags.filter(t => t.id !== membershipId)
       }));
     } catch (error) {
       console.log(error);
@@ -245,10 +211,12 @@ export default function ProfilePage() {
       setTimeout(() => setShowCompletionWarning(false), 5000);
       return;
     }
+    navigate(path);
   };
 
   const filteredTags = availableTags.filter(tag =>
-    tag.name?.toLowerCase().includes(tagSearch.toLowerCase())
+    tag.name?.toLowerCase().includes(tagSearch.toLowerCase()) &&
+    !user.tags.some(t => t.tag === tag.id)
   );
 
   if (isLoading) {
@@ -278,6 +246,17 @@ export default function ProfilePage() {
           </div>
         )}
 
+        <button
+          onClick={() => {
+            localStorage.removeItem("hamkhoone_access_token");
+            localStorage.removeItem("hamkhoone_refresh_token");
+            window.location.href = "/";
+          }}
+          className="bg-red-500 text-white px-4 py-2 rounded-lg"
+        >
+          خروج
+        </button>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="lg:mt-20 space-y-6">
             <ProfileInfoCard 
@@ -295,7 +274,11 @@ export default function ProfilePage() {
           <div className="space-y-6">
             <HousingSection user={user} />
             <BadgesSection user={user} setUser={setUser} />
-            <PsychologySection user={user} setUser={setUser} />
+            <PsychologySection 
+              user={user}
+              vectors={vectors}
+              setVectors={setVectors}
+            />
           </div>
         </div>
       </div>

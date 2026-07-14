@@ -193,3 +193,29 @@ export function sendGroupMessage(groupId, content) {
     body: JSON.stringify({ content }),
   });
 }
+
+export function getUserVectors() {
+  return request("/api/profile/user-vector/get/");
+}
+
+export function createUserVector(data) {
+  return request("/api/profile/user-vector/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateUserVector(id, data) {
+  return request(`/api/profile/user-vector/update/${id}/`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export function patchUserVector(id, data) {
+  return request(`/api/profile/user-vector/update/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
