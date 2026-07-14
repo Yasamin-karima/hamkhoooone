@@ -52,7 +52,7 @@ export default function SignUp() {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       setIsSuccess(false);
-      setMessage("ایمیل معتبر نیست");
+      setMessage("شماره تلفن باید دقیقاً ۱۰ رقم باشد");
       return;
     }
 

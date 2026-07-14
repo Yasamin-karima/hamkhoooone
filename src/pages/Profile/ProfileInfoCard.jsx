@@ -1,8 +1,8 @@
-// src/pages/Profile/ProfileInfoCard.jsx
 import {
   Camera,
   Pencil,
   X,
+  Search,
 } from "lucide-react";
 import { useState } from "react";
 import { updateProfile } from "../../lib/api";
@@ -15,30 +15,68 @@ function normalizeNumber(value) {
     .replace(/[٠-٩]/g, (digit) => arabicDigits.indexOf(digit))
     .replace(/,/g, ".")
     .replace(/[^\d.]/g, "");
-
   return normalized || null;
 }
 
 function mapUserToProfilePayload(user) {
   return {
     name: user.fullName || "",
-    picture: user.profileImage || "",
-    gender: user.gender || "female",
+    gender: user.gender || "male",
     bio: user.about || "",
     budget_min: normalizeNumber(user.rentBudget),
     budget_max: normalizeNumber(user.depositBudget),
+    have_house: user.haveHouse || false,
+    city: user.city || "",
+    neighborhood: user.neighborhood || "",
+    deadline: user.deadline || "",
   };
 }
 
-export default function ProfileInfoCard({ user, setUser }) {
+export default function ProfileInfoCard({ 
+  user, 
+  setUser,
+  availableTags = [],
+  tagSearch = "",
+  setTagSearch = () => {},
+  filteredTags = [],
+  addTag = () => {},
+  removeTag = () => {}
+}) {
   const [isEditing, setIsEditing] = useState(false);
-  const [usernameError, setUsernameError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const defaultMaleImage = "/images/default-male.png";
+  const defaultFemaleImage = "/images/default-female.png";
+
+  const profileImage =
+    user.profileImage ||
+    (user.gender === "male" ? defaultMaleImage : defaultFemaleImage);
 
   const saveProfile = async () => {
+    if (isSaving) return;
+
     try {
+      setIsSaving(true);
       setSaveError("");
-      const profile = await updateProfile(mapUserToProfilePayload(user));
+
+      let payload;
+      if (selectedFile) {
+        const formData = new FormData();
+        const data = mapUserToProfilePayload(user);
+        Object.keys(data).forEach(key => {
+          if (data[key] !== undefined && data[key] !== null) {
+            formData.append(key, data[key]);
+          }
+        });
+        formData.append("picture", selectedFile);
+        payload = formData;
+      } else {
+        payload = mapUserToProfilePayload(user);
+      }
+
+      const profile = await updateProfile(payload);
 
       setUser({
         ...user,
@@ -48,68 +86,30 @@ export default function ProfileInfoCard({ user, setUser }) {
         rentBudget: profile.budget_min ?? user.rentBudget,
         depositBudget: profile.budget_max ?? user.depositBudget,
         profileImage: profile.picture || user.profileImage,
+        haveHouse: profile.have_house ?? user.haveHouse,
+        city: profile.city ?? user.city,
+        neighborhood: profile.neighborhood ?? user.neighborhood,
+        deadline: profile.deadline ?? user.deadline,
       });
+      setSelectedFile(null);
       setIsEditing(false);
-      setUsernameError("");
       setSaveError("");
     } catch (error) {
       console.log(error);
       setSaveError("خطا در ارتباط با سرور");
+    } finally {
+      setIsSaving(false);
     }
   };
-
-  const defaultMaleImage = "/images/default-male.png";
-  const defaultFemaleImage = "/images/default-female.png";
-
-  const profileImage =
-    user.profileImage ||
-    (user.gender === "male" ? defaultMaleImage : defaultFemaleImage);
 
   const handleImageUpload = (event) => {
     const file = event.target.files[0];
     if (!file) return;
+    setSelectedFile(file);
     const imageUrl = URL.createObjectURL(file);
     setUser({
       ...user,
       profileImage: imageUrl,
-    });
-  };
-
-  const availableTags = [
-    "برونگرا",
-    "درونگرا",
-    "کتابخوان",
-    "ورزشکار",
-    "اجتماعی",
-    "هنری",
-    "مهمانی",
-    "ساکت",
-    "مسئولیت‌پذیر",
-    "خلاق",
-    "سالمند",
-    "مطالعه‌گر",
-    "پر انرژی",
-    "آرام",
-    "شب‌زنده‌دار",
-    "کم‌تحرک",
-    "فعال",
-    "منظم",
-    "طبیعت‌دوست",
-  ];
-
-  const addTag = (tag) => {
-    if (!user.tags.includes(tag)) {
-      setUser({
-        ...user,
-        tags: [...user.tags, tag],
-      });
-    }
-  };
-
-  const removeTag = (tag) => {
-    setUser({
-      ...user,
-      tags: user.tags.filter((t) => t !== tag),
     });
   };
 
@@ -149,34 +149,9 @@ export default function ProfileInfoCard({ user, setUser }) {
           <h1 className="mt-4 text-3xl font-bold">{user.fullName}</h1>
         )}
 
-        {isEditing ? (
-          <div className="mt-1 flex flex-col items-center gap-1">
-            <div className="flex items-center justify-center gap-2">
-              <span className="text-gray-400 text-sm">@</span>
-              <input
-                value={user.username || ""}
-                onChange={(e) => {
-                  setUser({
-                    ...user,
-                    username: e.target.value,
-                  });
-                  setUsernameError("");
-                }}
-                placeholder="نام کاربری"
-                className="text-center text-sm text-gray-500 border-2 border-indigo-400 bg-yellow-50 rounded-lg p-1 px-3"
-              />
-            </div>
-            {usernameError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-lg text-sm max-w-md">
-                {usernameError}
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-gray-400 mt-1">
-            @{user.username || user.fullName.replace(/\s/g, "").toLowerCase()}
-          </p>
-        )}
+        <p className="text-sm text-gray-400 mt-1">
+          @{user.username || user.fullName.replace(/\s/g, "").toLowerCase()}
+        </p>
 
         <div className="mt-2 text-gray-500 space-y-1">
           {isEditing ? (
@@ -197,7 +172,7 @@ export default function ProfileInfoCard({ user, setUser }) {
 
               <input
                 type="number"
-                value={user.age}
+                value={user.age || ""}
                 onChange={(e) =>
                   setUser({
                     ...user,
@@ -227,10 +202,11 @@ export default function ProfileInfoCard({ user, setUser }) {
                 setIsEditing(true);
               }
             }}
-            className="flex items-center gap-1 text-indigo-600 text-sm whitespace-nowrap shrink-0"
+            disabled={isSaving}
+            className="flex items-center gap-1 text-indigo-600 text-sm whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Pencil size={16} />
-            <span>{isEditing ? "ثبت" : "ویرایش"}</span>
+            <span>{isEditing ? (isSaving ? "در حال ثبت..." : "ثبت") : "ویرایش"}</span>
           </button>
         </div>
 
@@ -374,16 +350,18 @@ export default function ProfileInfoCard({ user, setUser }) {
         {isEditing ? (
           <>
             <div className="mb-4">
-              <p className="text-sm text-gray-500 mb-2">هشتگ‌های من</p>
+              <p className="text-sm text-gray-500 mb-2">
+                هشتگ‌های من ({user.tags.length}/۶)
+              </p>
               <div className="flex flex-wrap gap-2">
                 {user.tags.map((tag) => (
                   <span
-                    key={tag}
+                    key={tag.id}
                     className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-full text-sm flex items-center gap-2"
                   >
-                    #{tag}
+                    #{tag.name}
                     <button
-                      onClick={() => removeTag(tag)}
+                      onClick={() => removeTag(tag.tag)}
                       className="text-indigo-400 hover:text-red-500 transition"
                     >
                       <X size={14} />
@@ -398,31 +376,56 @@ export default function ProfileInfoCard({ user, setUser }) {
 
             <div>
               <p className="text-sm text-gray-500 mb-2">هشتگ‌های موجود</p>
-              <div className="flex flex-wrap gap-2">
-                {availableTags
-                  .filter((tag) => !user.tags.includes(tag))
-                  .map((tag) => (
-                    <button
-                      key={tag}
-                      onClick={() => addTag(tag)}
-                      className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-sm hover:bg-gray-200 transition"
-                    >
-                      #{tag}
-                    </button>
-                  ))}
+              <div className="relative mb-3">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <input
+                  type="text"
+                  placeholder="جستجوی هشتگ..."
+                  value={tagSearch}
+                  onChange={(e) => setTagSearch(e.target.value)}
+                  className="w-full p-2 pr-10 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
               </div>
+              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                {filteredTags.length > 0 ? (
+                  filteredTags
+                    .filter(tag => !user.tags.some(t => t.tag === tag.id))
+                    .map((tag) => (
+                      <button
+                        key={tag.id}
+                        onClick={() => addTag(tag.id, tag.name)}
+                        disabled={user.tags.length >= 6}
+                        className={`px-3 py-1.5 rounded-full text-sm transition ${
+                          user.tags.length >= 6
+                            ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                            : "bg-gray-100 text-gray-600 hover:bg-indigo-100 hover:text-indigo-600"
+                        }`}
+                      >
+                        #{tag.name}
+                      </button>
+                    ))
+                ) : (
+                  <p className="text-gray-400 text-sm">هشتگی یافت نشد</p>
+                )}
+              </div>
+              {user.tags.length >= 6 && (
+                <p className="text-xs text-red-500 mt-2">حداکثر ۶ تگ می‌توانید انتخاب کنید</p>
+              )}
             </div>
           </>
         ) : (
           <div className="flex flex-wrap gap-2">
             {user.tags.map((tag) => (
               <span
-                key={tag}
+                key={tag.id}
                 className="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-full"
               >
-                #{tag}
+                #{tag.name}
               </span>
             ))}
+            {user.tags.length === 0 && (
+              <p className="text-gray-400 text-sm">هیچ هشتگی انتخاب نشده است</p>
+            )}
           </div>
         )}
       </div>
