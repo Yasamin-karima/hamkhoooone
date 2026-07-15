@@ -124,53 +124,33 @@ export default function SignUp() {
     } catch (error) {
       setIsSuccess(false);
     
-      if (error.response) {
-        const status = error.response.status;
-        const data = error.response.data;
-        
-        if (status === 400) {
-          let errorMessage = "اطلاعات وارد شده معتبر نیست";
-          
-          if (data?.username) {
-            if (Array.isArray(data.username)) {
-              errorMessage = data.username[0];
-            } else {
-              errorMessage = data.username;
-            }
-          }
-          else if (data?.email) {
-            if (Array.isArray(data.email)) {
-              errorMessage = data.email[0];
-            } else {
-              errorMessage = data.email;
-            }
-          }
-          else if (data?.password) {
-            if (Array.isArray(data.password)) {
-              errorMessage = data.password[0];
-            } else {
-              errorMessage = data.password;
-            }
-          }
-          else if (data?.detail) {
-            errorMessage = data.detail;
-          } else if (data?.non_field_errors) {
-            errorMessage = Array.isArray(data.non_field_errors) 
-              ? data.non_field_errors[0] 
-              : data.non_field_errors;
-          }
-          
-          setMessage(errorMessage);
-        } else if (status === 401) {
-          setMessage("احراز هویت ناموفق بود");
-        } else {
-          setMessage("خطا در ارتباط با سرور");
-        }
-      } else if (error instanceof Error) {
-        setMessage(error.message || "ثبت نام ناموفق بود");
+    if (error.response) {
+    const status = error.response.status;
+    const data = error.response.data;
+    
+    if (status === 409) {
+      setMessage("این نام کاربری قبلاً ثبت شده است");
+    } else if (status === 400) {
+      if (data?.username) {
+        setMessage(Array.isArray(data.username) ? data.username[0] : data.username);
+      } else if (data?.email) {
+        setMessage(Array.isArray(data.email) ? data.email[0] : data.email);
+      } else if (data?.password) {
+        setMessage(Array.isArray(data.password) ? data.password[0] : data.password);
+      } else if (data?.detail) {
+        setMessage(data.detail);
       } else {
-        setMessage("ثبت نام ناموفق بود");
+        setMessage("اطلاعات وارد شده معتبر نیست");
       }
+    } else if (status === 401) {
+      setMessage("احراز هویت ناموفق بود");
+    } else {
+      setMessage(data?.detail || "خطا در ارتباط با سرور");
+    }
+  } else {
+
+    setMessage(error.message || "ثبت نام ناموفق بود");
+  }
     } finally {
       setIsLoading(false);
     }

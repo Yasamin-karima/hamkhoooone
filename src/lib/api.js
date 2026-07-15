@@ -47,8 +47,19 @@ async function request(path, options = {}) {
   const data = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
-    const detail = data?.detail || data?.message || "خطا در ارتباط با سرور";
-    throw new Error(typeof detail === "string" ? detail : "خطا در ارتباط با سرور");
+    const error = new Error(
+      data?.detail || 
+      data?.message || 
+      response.statusText || 
+      "خطا در ارتباط با سرور"
+    );
+     error.response = {
+      status: response.status,
+      statusText: response.statusText,
+      data: data,
+    };
+    
+    throw error;
   }
 
   return data;
@@ -64,10 +75,14 @@ export async function login(username, password) {
   return tokens;
 }
 
-export async function signup({ username, password, phone }) {
+export async function signup({ username, password, email }) {
   const tokens = await request("/api/profile/auth/signup/", {
     method: "POST",
-    body: JSON.stringify({ username, password, phone: phone || "" }),
+    body: JSON.stringify({ 
+      username, 
+      password, 
+      email  
+    }),
   });
   setTokenPair(tokens);
   return tokens;
