@@ -59,7 +59,7 @@ async function request(path, options = {}) {
       statusText: response.statusText,
       data: data,
     };
-    
+    error.status = response.status;
     throw error;
   }
 
@@ -174,5 +174,18 @@ export function getGroupInvites() {
 export function acceptGroupInvite(inviteId) {
   return request(`/api/group/invites/${inviteId}/accept/`, {
     method: "POST",
+  });
+}
+
+export function AddToFavorites(advertisementId) {
+  return request(`/api/advertisement/favorite/create/`, {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function RemoveFromFavorites(favoriteId) {
+  return request(`/api/advertisement/favorite/${favoriteId}/`, {
+    method: "DELETE",
   });
 }

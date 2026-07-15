@@ -3,7 +3,8 @@ import BottomNav from "../BottomNav";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { AddToFavorites } from "../../lib/api";
+import { AddToFavorites, RemoveFromFavorites } from "../../lib/api";
+
 
 import {
   Heart,
@@ -53,7 +54,8 @@ import {
 // TODO: same as the AI page — figure out where the current user's auth
 // token actually lives in the app (context, hook, storage, etc.) and wire
 // it in below instead of this placeholder.
-const AUTH_TOKEN = "REPLACE_WITH_AUTH_TOKEN";
+
+/*const AUTH_TOKEN = "REPLACE_WITH_AUTH_TOKEN";
 const API_BASE_URL = "REPLACE_WITH_API_BASE_URL";
 
 const addFavorite = async (advertisementId) => {
@@ -96,7 +98,7 @@ const removeFavorite = async (favoriteId) => {
   }
 };
 // ============================================================================
-
+*/
 export default function RoomDetails() {
   const navigate = useNavigate();
 
@@ -136,13 +138,10 @@ export default function RoomDetails() {
   const room = location.state?.room;
   const isMyRoom = room?.createdByMe;
 
-  // NOTE: always starts as "not favorited" — there's no list endpoint yet
-  // to check the real state on load (see API integration comment above).
   const [isFavorite, setIsFavorite] = useState(false);
-  // The favorite RECORD's id (returned by the create call), needed to call
-  // the delete endpoint later. Not the room id.
   const [favoriteId, setFavoriteId] = useState(null);
   const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
+  const [favoriteError, setFavoriteError] = useState("");
   const [deleteMode, setDeleteMode] = useState(false);
 
   if (!room) {
@@ -156,6 +155,7 @@ export default function RoomDetails() {
   const toggleFavorite = async () => {
     if (isFavoriteLoading) return;
     setIsFavoriteLoading(true);
+    setFavoriteError("");
 
     try {
       if (!isFavorite) {
@@ -185,7 +185,7 @@ export default function RoomDetails() {
       }
     } catch (err) {
       console.error("Favorite toggle failed:", err);
-      // TODO: surface a user-facing error (toast/snackbar) once the app has one.
+      setFavoriteError(err.message || "خطا در ثبت علاقه‌مندی");
     } finally {
       setIsFavoriteLoading(false);
     }
