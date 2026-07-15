@@ -111,14 +111,14 @@ export default function Login() {
           {isLoading ? "در حال ورود..." : "ورود به حساب"}
         </button>
 
-        <div className="text-center mt-8">
+        <div className="text-center mt-8 flex flex-col items-center gap-2">
           <span className="text-gray-500">
             هنوز عضو نشده‌اید؟
           </span>
 
           <Link
             to="/signup"
-            className="text-indigo-600 font-bold mr-2 hover:text-indigo-800"
+            className="text-indigo-600 font-bold hover:text-indigo-800"
           >
             ایجاد حساب جدید
           </Link>

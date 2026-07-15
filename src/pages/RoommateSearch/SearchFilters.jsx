@@ -1,16 +1,14 @@
-// src/pages/RoommateSearch/SearchFilters.jsx
 import { useState } from "react";
 import {
   FunnelIcon,
-  CalendarDaysIcon,
   CurrencyDollarIcon,
   XMarkIcon,
   ArrowUpIcon,
   ArrowDownIcon,
 } from "@heroicons/react/24/outline";
-import { FaMale, FaFemale,FaHome } from "react-icons/fa";
+import { FaMale, FaFemale, FaHome } from "react-icons/fa";
 
-export default function SearchFilters({ filters, setFilters, onClear }) {
+export default function SearchFilters({ filters = {}, setFilters, onClear }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [tempFilters, setTempFilters] = useState({});
 

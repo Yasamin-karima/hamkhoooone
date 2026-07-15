@@ -1,10 +1,29 @@
-import { useState } from "react";
-import { createUserVector, updateUserVector } from "../../lib/api";
+import { useState, useEffect } from "react";
+import { createUserVector, updateUserVector, getUserVectors } from "../../lib/api";
 
-export default function PsychologySection({ user, vectors, setVectors }) {
+export default function PsychologySection({ user, vectors = [], setVectors }) {
   const [editingKey, setEditingKey] = useState(null);
   const [editValues, setEditValues] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadVectors() {
+      try {
+        const data = await getUserVectors();
+        let vectorsArray = [];
+        if (Array.isArray(data)) {
+          vectorsArray = data;
+        } else if (data && typeof data === 'object') {
+          vectorsArray = [data];
+        }
+        setVectors(vectorsArray);
+      } catch (error) {
+        console.log("Error loading vectors:", error);
+        setVectors([]);
+      }
+    }
+    loadVectors();
+  }, [setVectors]);
 
   const psychologyEntries = [
     {
@@ -54,7 +73,14 @@ export default function PsychologySection({ user, vectors, setVectors }) {
   ];
 
   const getVectorData = (testKey) => {
-    return vectors.find(v => v.test_name === testKey) || null;
+    let vectorsArray = vectors;
+    if (!Array.isArray(vectorsArray)) {
+      vectorsArray = vectors ? [vectors] : [];
+    }
+    if (vectorsArray.length === 0) {
+      return null;
+    }
+    return vectorsArray.find(v => v.test_name === testKey || v.test === testKey) || null;
   };
 
   const startEditing = (itemKey) => {
@@ -62,7 +88,7 @@ export default function PsychologySection({ user, vectors, setVectors }) {
     const initialValues = {};
     const testConfig = psychologyEntries.find((t) => t.key === itemKey);
     
-    if (testConfig && existingData?.vector) {
+    if (testConfig && existingData?.vector && Array.isArray(existingData.vector)) {
       testConfig.fields.forEach((field, index) => {
         if (existingData.vector[index] !== undefined) {
           initialValues[field.key] = Math.round(existingData.vector[index] * 100);
@@ -77,6 +103,21 @@ export default function PsychologySection({ user, vectors, setVectors }) {
   const cancelEditing = () => {
     setEditingKey(null);
     setEditValues({});
+  };
+
+  const refreshVectors = async () => {
+    try {
+      const freshVectors = await getUserVectors();
+      let vectorsArray = [];
+      if (Array.isArray(freshVectors)) {
+        vectorsArray = freshVectors;
+      } else if (freshVectors && typeof freshVectors === 'object') {
+        vectorsArray = [freshVectors];
+      }
+      setVectors(vectorsArray);
+    } catch (error) {
+      setVectors([]);
+    }
   };
 
   const saveResult = async () => {
@@ -151,16 +192,17 @@ export default function PsychologySection({ user, vectors, setVectors }) {
         });
       }
 
-      setVectors(prev => {
-        const filtered = prev.filter(v => v.test_name !== editingKey);
-        return [...filtered, response];
-      });
+      await refreshVectors();
 
       setEditingKey(null);
       setEditValues({});
     } catch (error) {
       console.log(error);
-      alert("خطا در ذخیره‌سازی اطلاعات");
+      if (error.message?.includes("409") || error.message?.includes("Conflict")) {
+        await refreshVectors();
+      } else {
+        alert("خطا در ذخیره‌سازی اطلاعات");
+      }
     } finally {
       setIsSaving(false);
     }

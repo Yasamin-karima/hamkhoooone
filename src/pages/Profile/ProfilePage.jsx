@@ -31,6 +31,7 @@ function mapProfileToUser(profile) {
     ? "/images/default-male.png" 
     : "/images/default-female.png";
   const username = profile.username || generateUsername(profile.name || profile.email || "example");
+  const age = parseInt(profile.occupation) || calculateAge(profile.birth_date);
 
   return {
     id: profile.id || "",
@@ -40,16 +41,20 @@ function mapProfileToUser(profile) {
     phone: profile.phone || null,
     profileImage: profile.picture || defaultImage,
     gender: gender,
-    age: calculateAge(profile.birth_date),
+    age: age,
     about: profile.bio || "",
     rentBudget: profile.budget_min ?? "",
     depositBudget: profile.budget_max ?? "",
     city: profile.city || "",
     neighborhood: profile.neighborhood || "",
     homieDesired: profile.homie_desired || false,
+    haveHouse: false,
+    deadline: "۳۰ روز",
     tags: [],
-    createdAt: profile.created_at || "",
-    updatedAt: profile.updated_at || "",
+    phoneVerified: false,
+    emailVerified: false,
+    createdAt: "",
+    updatedAt: "",
   };
 }
 
@@ -66,6 +71,7 @@ function mapUserToProfilePayload(user) {
   if (user.email) payload.email = user.email;
   if (user.phone) payload.phone = user.phone;
   if (user.homieDesired !== undefined) payload.homie_desired = user.homieDesired;
+  if (user.age) payload.occupation = String(user.age);
   return payload;
 }
 
@@ -156,6 +162,26 @@ export default function ProfilePage() {
               }
             }
           }
+          
+          try {
+            const userVectors = await getUserVectors();
+            if (isMounted) {
+              if (Array.isArray(userVectors)) {
+                setVectors(userVectors);
+              } else if (userVectors && typeof userVectors === 'object') {
+                setVectors(Object.values(userVectors));
+              } else {
+                setVectors([]);
+              }
+              console.log("Vectors loaded:", userVectors);
+            }
+          } catch (vectorError) {
+            if (isMounted) {
+              console.log("No vectors found:", vectorError.message);
+              setVectors([]);
+            }
+          }
+          
           setLoadError("");
         }
       } catch (error) {

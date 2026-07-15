@@ -31,6 +31,7 @@ function mapUserToProfilePayload(user) {
     email: user.email || "",
     phone: user.phone || null,
     homie_desired: user.homieDesired || false,
+    occupation: user.age ? String(user.age) : "",
   };
 }
 
@@ -92,6 +93,7 @@ export default function ProfileInfoCard({
         email: profile.email ?? user.email,
         phone: profile.phone ?? user.phone,
         homieDesired: profile.homie_desired ?? user.homieDesired,
+        age: parseInt(profile.occupation) || user.age,
       });
       setSelectedFile(null);
       setTempImage(null);
