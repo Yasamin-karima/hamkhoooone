@@ -190,3 +190,10 @@ export function sendGroupMessage(groupId, content) {
     body: JSON.stringify({ content }),
   });
 }
+
+export function AddToFavorites(advertiseId) {
+  return request(`/api/advertisement/favorite/create/`, {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertiseId }),
+  });
+}

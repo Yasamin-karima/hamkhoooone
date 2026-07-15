@@ -1,8 +1,9 @@
 import { useLocation } from "react-router-dom";
 import BottomNav from "../BottomNav";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { AddToFavorites } from "../../lib/api";
 
 import {
   Heart,
@@ -16,6 +17,85 @@ import {
   MapPin,
   RefreshCw,
 } from "lucide-react";
+
+// ============================================================================
+// API INTEGRATION POINT — Favorites (add / remove an advertisement)
+// ============================================================================
+// Confirmed from Swagger ("advertisement-favorite" group):
+//
+//   POST /api/advertisement/favorite/create/
+//     Body: { advertisement: <roomId> }
+//     Description: "Add an advertisement to the authenticated user's
+//     favorites." — this is scoped to the logged-in user via auth, not a
+//     userId in the body, so it needs an Authorization header.
+//     Responses:
+//       201 Created  -> { id, advertisement, user }
+//                        (id = the FAVORITE record's id, NOT the room id —
+//                        we need to hang on to it, it's required to delete
+//                        this favorite later)
+//       400 Bad Request
+//       401 Unauthorized
+//       409 Conflict -> already favorited by this user
+//
+// NOT in Swagger yet / assumed for now (per product decision — build the
+// UI as if these exist, confirm the real path/shape once available):
+//
+//   DELETE /api/advertisement/favorite/{favoriteId}/
+//     Removes a favorite. Path and response shape are a guess — replace
+//     once the real endpoint is confirmed.
+//
+//   (No GET/list endpoint exists to fetch the current user's favorites.
+//   Because of that, every room currently loads as "not favorited" even
+//   if the user favorited it in an earlier visit/session — there's no way
+//   to know that upfront yet. If a list endpoint gets added later, use it
+//   in a useEffect below to set the initial isFavorite/favoriteId state.)
+//
+// TODO: same as the AI page — figure out where the current user's auth
+// token actually lives in the app (context, hook, storage, etc.) and wire
+// it in below instead of this placeholder.
+const AUTH_TOKEN = "REPLACE_WITH_AUTH_TOKEN";
+const API_BASE_URL = "REPLACE_WITH_API_BASE_URL";
+
+const addFavorite = async (advertisementId) => {
+  const response = await fetch(`${API_BASE_URL}/api/advertisement/favorite/create/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${AUTH_TOKEN}`,
+    },
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+
+  if (response.status === 409) {
+    // Already favorited server-side (e.g. from an earlier session — we
+    // have no way to know that ahead of time without a list endpoint).
+    const conflictError = new Error("ALREADY_FAVORITED");
+    conflictError.code = 409;
+    throw conflictError;
+  }
+
+  if (!response.ok) {
+    throw new Error(`Favorite request failed with status ${response.status}`);
+  }
+
+  return response.json(); // { id, advertisement, user }
+};
+
+// ASSUMED endpoint — not confirmed in Swagger. Update path/method once we
+// have the real "remove favorite" endpoint.
+const removeFavorite = async (favoriteId) => {
+  const response = await fetch(`${API_BASE_URL}/api/advertisement/favorite/${favoriteId}/`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${AUTH_TOKEN}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Unfavorite request failed with status ${response.status}`);
+  }
+};
+// ============================================================================
 
 export default function RoomDetails() {
   const navigate = useNavigate();
@@ -56,17 +136,14 @@ export default function RoomDetails() {
   const room = location.state?.room;
   const isMyRoom = room?.createdByMe;
 
+  // NOTE: always starts as "not favorited" — there's no list endpoint yet
+  // to check the real state on load (see API integration comment above).
   const [isFavorite, setIsFavorite] = useState(false);
+  // The favorite RECORD's id (returned by the create call), needed to call
+  // the delete endpoint later. Not the room id.
+  const [favoriteId, setFavoriteId] = useState(null);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
   const [deleteMode, setDeleteMode] = useState(false);
-
-  useEffect(() => {
-    const favorites =
-     JSON.parse(localStorage.getItem("favoriteRooms")) || [];
-    
-     setIsFavorite(
-       favorites.some((item) => item.id === room.id)
-      );
-    }, [room]);
 
   if (!room) {
     return (
@@ -76,33 +153,42 @@ export default function RoomDetails() {
     );
   }
 
-  const toggleFavorite = () => {
-    const favorites =
-    JSON.parse(localStorage.getItem("favoriteRooms")) || [];
-    
-    const exists = favorites.some(
-       (item) => item.id === room.id
-      );
-      
-    let updated;
+  const toggleFavorite = async () => {
+    if (isFavoriteLoading) return;
+    setIsFavoriteLoading(true);
 
-    if (exists) {
-       updated = favorites.filter(
-       (item) => item.id !== room.id
-      );
-
-      setIsFavorite(false);
-    } 
-    else {
-      updated = [...favorites, room];
-
-      setIsFavorite(true);
+    try {
+      if (!isFavorite) {
+        // Try to add it.
+        try {
+          const created = await AddToFavorites(room.id);
+          setFavoriteId(created.id);
+          setIsFavorite(true);
+        } catch (err) {
+          if (err.code === 409) {
+            // Backend says this is already favorited (likely from an
+            // earlier session we have no visibility into). Reflect that
+            // in the UI instead of surfacing it as an error.
+            // NOTE: we still don't have a favoriteId in this case, since
+            // there's no endpoint to fetch it — removing it later won't
+            // work until that's addressed.
+            setIsFavorite(true);
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        // Already favorited -> remove it.
+        await removeFavorite(favoriteId);
+        setIsFavorite(false);
+        setFavoriteId(null);
+      }
+    } catch (err) {
+      console.error("Favorite toggle failed:", err);
+      // TODO: surface a user-facing error (toast/snackbar) once the app has one.
+    } finally {
+      setIsFavoriteLoading(false);
     }
-
-    localStorage.setItem(
-      "favoriteRooms",
-      JSON.stringify(updated)
-    );
   };
 
   return (
@@ -266,12 +352,11 @@ export default function RoomDetails() {
           : (
            <button
             onClick={toggleFavorite}
-            className="
-             w-12 h-12
-             rounded-2xl
-             border border-gray-200
-             flex items-center justify-center
-            "
+            disabled={isFavoriteLoading}
+            className={
+              "w-12 h-12 rounded-2xl border border-gray-200 flex items-center justify-center transition-opacity " +
+              (isFavoriteLoading ? "opacity-50 cursor-not-allowed" : "")
+            }
             >
             <Heart
              size={20}
