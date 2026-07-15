@@ -13,10 +13,8 @@ export default function RoommateCard({ roommate }) {
   };
 
   const isVerified = roommate.phoneVerified && roommate.emailVerified;
-  console.log(roommate);
-  console.log(roommate.tags);
+
   return (
-    
     <div
       onClick={handleClick}
       className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full flex flex-col"
@@ -50,14 +48,14 @@ export default function RoommateCard({ roommate }) {
             </div>
             <div className="flex items-center justify-between mt-0.5">
               <p className="text-gray-500 text-sm bg-gray-100 border border-gray-300 rounded-md px-2 py-0.5 inline-block">
-                {roommate.gender === "female" ? "زن" : "مرد"}، {roommate.age} ساله
+                {roommate.gender === "female" ? "زن" : "مرد"}، {roommate.age || "نامشخص"} ساله
               </p>
             </div>
           </div>
         </div>
 
         <p className="text-gray-600 text-sm line-clamp-2 mb-3">
-          {roommate.about}
+          {roommate.about || ""}
         </p>
 
         <div className="grid grid-cols-2 gap-2 mb-3">
@@ -79,23 +77,27 @@ export default function RoommateCard({ roommate }) {
         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mb-3">
           <div className="flex items-center gap-1 bg-gray-100 border border-gray-300 rounded-md px-2 py-0.5">
             <MapPin size={14} />
-            <span>{roommate.city}</span>
+            <span>{roommate.city || "نامشخص"}</span>
           </div>
           <div className="flex items-center gap-1 bg-gray-100 border border-gray-300 rounded-md px-2 py-0.5">
             <Home size={14} />
-            <span>{roommate.neighborhood}</span>
+            <span>{roommate.neighborhood || "نامشخص"}</span>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {roommate.tags && roommate.tags.slice(0, 8).map((tag) => (
-            <span
-              key={tag}
-              className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs"
-            >
-              #{tag}
-            </span>
-          ))}
+        <div className="flex flex-wrap gap-1.5 mt-auto">
+          {roommate.tags && roommate.tags.length > 0 ? (
+            roommate.tags.slice(0, 8).map((tag) => (
+              <span
+                key={tag}
+                className="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full text-xs"
+              >
+                #{tag}
+              </span>
+            ))
+          ) : (
+            <span className="text-gray-400 text-xs"></span>
+          )}
           {roommate.tags && roommate.tags.length > 8 && (
             <span className="text-gray-400 text-xs">+{roommate.tags.length - 8}</span>
           )}

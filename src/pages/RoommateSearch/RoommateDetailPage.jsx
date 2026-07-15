@@ -1,8 +1,8 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowRight, MapPin, Calendar, Home, Shield, Check, X, Phone, Mail } from "lucide-react";
+import { ArrowRight, Phone, Mail } from "lucide-react";
 import { useState, useEffect } from "react";
 import BottomNav from "../BottomNav";
-import { listUsers, getUserTags, getUserVectors } from "../../lib/api";
+import { listUsers, getUserTags, getUserVectors, getProfile } from "../../lib/api";
 
 export default function RoommateDetailPage() {
   const { id } = useParams();
@@ -22,31 +22,33 @@ export default function RoommateDetailPage() {
         const foundUser = users.find(user => user.id === id);
         
         if (foundUser) {
-          const age = parseInt(foundUser.occupation) || calculateAge(foundUser.birth_date);
+          const fullProfile = await getProfile(foundUser.id);
+          
+          const age = parseInt(fullProfile.occupation) || calculateAge(fullProfile.birth_date);
           
           setRoommate({
-            id: foundUser.id,
-            fullName: foundUser.name || foundUser.username || "کاربر هم‌خونه",
-            username: foundUser.username || "",
+            id: fullProfile.id,
+            fullName: fullProfile.name || fullProfile.username || "کاربر هم‌خونه",
+            username: fullProfile.username || "",
             age: age,
-            gender: foundUser.gender || "male",
-            profileImage: foundUser.picture || null,
+            gender: fullProfile.gender || "male",
+            profileImage: fullProfile.picture || null,
             haveHouse: false,
-            about: foundUser.bio || "",
-            rentBudget: foundUser.budget_min || 0,
-            depositBudget: foundUser.budget_max || 0,
-            city: foundUser.city || "",
-            neighborhood: foundUser.neighborhood || "",
-            phone: foundUser.phone || null,
-            email: foundUser.email || "",
+            about: fullProfile.bio || "",
+            rentBudget: fullProfile.budget_min || 0,
+            depositBudget: fullProfile.budget_max || 0,
+            city: fullProfile.city || "",
+            neighborhood: fullProfile.neighborhood || "",
+            phone: fullProfile.phone || null,
+            email: fullProfile.email || "",
             phoneVerified: false,
             emailVerified: false,
-            createdAt: foundUser.created_at || "",
+            createdAt: fullProfile.created_at || "",
           });
 
           try {
             const [userTags, userVectors] = await Promise.all([
-              getUserTags(foundUser.id),
+              getUserTags(fullProfile.id),
               getUserVectors().catch(() => [])
             ]);
             if (userTags.results) {
@@ -149,14 +151,14 @@ export default function RoommateDetailPage() {
 
             <div className="mt-2 text-gray-500 space-y-1">
               <p>{roommate.gender === "female" ? "زن" : "مرد"}</p>
-              <p>{roommate.age} ساله</p>
+              <p>{roommate.age ? `${roommate.age} ساله` : "سن نامشخص"}</p>
             </div>
           </div>
 
           <div className="px-5 pb-5">
             <h2 className="font-bold text-lg mb-3">درباره من</h2>
             <div className="bg-indigo-50 rounded-3xl p-4">
-              <p className="leading-8">{roommate.about}</p>
+              <p className="leading-8">{roommate.about || "توضیحی ثبت نشده است"}</p>
             </div>
           </div>
 
@@ -221,9 +223,6 @@ export default function RoommateDetailPage() {
                 }`}
               />
               <p className="mt-2 text-sm">تلفن همراه</p>
-              {hasPhone && (
-                <p className="text-xs text-green-600 mt-1">✓ ثبت شده</p>
-              )}
             </div>
             <div
               className={`rounded-3xl p-4 text-center ${
@@ -236,9 +235,6 @@ export default function RoommateDetailPage() {
                 }`}
               />
               <p className="mt-2 text-sm">ایمیل</p>
-              {hasEmail && (
-                <p className="text-xs text-green-600 mt-1">✓ ثبت شده</p>
-              )}
             </div>
           </div>
         </div>
