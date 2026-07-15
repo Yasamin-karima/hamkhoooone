@@ -381,27 +381,7 @@ export default function RoomDetails() {
               <h1 className="text-3xl md:text-4xl text-center mb-6">
                 {room.title}
               </h1>
-              
-              <div className="flex justify-center mb-4">
-                <div
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    bg-blue-50
-                    text-blue-700
-                    px-20
-                    py-3
-                    rounded-2xl
-                    text-sm
-                    font-medium
-                    h-12
-                  "
-                >
-                  <Calendar size={16} />
-                  {room.date}
-                </div>
-              </div>
+            
 
               <div className="grid grid-cols-2 gap-3 mb-5">
                 <div

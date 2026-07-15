@@ -69,23 +69,6 @@ const bedroomText =
         <div
           className="
             absolute
-            top-3
-            right-3
-            bg-[#F3F5F8]
-            text-gray-700
-            px-3
-            py-1.5
-            rounded-xl
-            text-xs
-            font-medium
-          "
-        >
-          {room.date}
-        </div>
-
-        <div
-          className="
-            absolute
             bottom-3
             left-3
             bg-blue-500
