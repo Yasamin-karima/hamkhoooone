@@ -25,7 +25,7 @@ export default function HousingSection({ user, setUser }) {
     if (published === "true") {
       setPropertySuccessMessage(true);
       localStorage.removeItem("propertyPublished");
-      setTimeout(() => setPropertySuccessMessage(false), 5000);
+      setTimeout(() => setPropertySuccessMessage(false), 2000);
     }
   }, []);
 
@@ -71,7 +71,7 @@ export default function HousingSection({ user, setUser }) {
       setShowConfirmModal(false);
       setSuccessMessage(true);
       
-      setTimeout(() => setSuccessMessage(false), 5000);
+      setTimeout(() => setSuccessMessage(false), 2000);
     } catch (error) {
       console.log(error);
       setSubmitError("خطا در انتشار آگهی. لطفاً دوباره تلاش کنید.");
@@ -91,7 +91,7 @@ export default function HousingSection({ user, setUser }) {
       setShowConfirmModal(false);
       setCancelSuccessMessage(true);
       
-      setTimeout(() => setCancelSuccessMessage(false), 5000);
+      setTimeout(() => setCancelSuccessMessage(false), 2000);
     } catch (error) {
       console.log(error);
       setSubmitError("خطا در لغو آگهی. لطفاً دوباره تلاش کنید.");
