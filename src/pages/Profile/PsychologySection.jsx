@@ -1,29 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createUserVector, updateUserVector, getUserVectors } from "../../lib/api";
 
 export default function PsychologySection({ user, vectors = [], setVectors }) {
   const [editingKey, setEditingKey] = useState(null);
   const [editValues, setEditValues] = useState({});
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    async function loadVectors() {
-      try {
-        const data = await getUserVectors();
-        let vectorsArray = [];
-        if (Array.isArray(data)) {
-          vectorsArray = data;
-        } else if (data && typeof data === 'object') {
-          vectorsArray = [data];
-        }
-        setVectors(vectorsArray);
-      } catch (error) {
-        console.log("Error loading vectors:", error);
-        setVectors([]);
-      }
-    }
-    loadVectors();
-  }, [setVectors]);
 
   const psychologyEntries = [
     {
@@ -116,6 +97,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       }
       setVectors(vectorsArray);
     } catch (error) {
+      console.log("Error refreshing vectors:", error);
       setVectors([]);
     }
   };
@@ -199,6 +181,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
     } catch (error) {
       console.log(error);
       if (error.message?.includes("409") || error.message?.includes("Conflict")) {
+        alert("این تست قبلاً ثبت شده است. در حال به‌روزرسانی...");
         await refreshVectors();
       } else {
         alert("خطا در ذخیره‌سازی اطلاعات");

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { ArrowRight, CheckCircle, XCircle } from "lucide-react";
 import AdBanner from "./AdBanner";
 import FeaturesSection from "./FeaturesSection";
 import MainImageUpload from "./MainImageUpload";
@@ -32,6 +33,7 @@ export default function CreatePropertyAd() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [activeModal, setActiveModal] = useState(null);
+  const [resultModal, setResultModal] = useState({ open: false, success: false, message: "" });
 
   const isPersian = (text) => {
     return /^[\u0600-\u06FF\s0-9]+$/.test(text);
@@ -162,12 +164,23 @@ export default function CreatePropertyAd() {
       
       if (editMode && editingRoom) {
         response = await updateAdvertisement(editingRoom.id, apiData);
-        alert("آگهی با موفقیت ویرایش شد");
+        setResultModal({
+          open: true,
+          success: true,
+          message: "آگهی با موفقیت ویرایش شد"
+        });
       } else {
         response = await createAdvertisement(apiData);
-        alert("آگهی با موفقیت ایجاد شد");
+        setResultModal({
+          open: true,
+          success: true,
+          message: "آگهی با موفقیت ایجاد شد"
+        });
       }
-      navigate("/my-rooms");
+      
+      setTimeout(() => {
+        navigate("/my-rooms");
+      }, 1500);
 
     } catch (error) {
       
@@ -180,14 +193,30 @@ export default function CreatePropertyAd() {
           for (const [key, value] of Object.entries(data)) {
             errorMessages.push(`${key}: ${Array.isArray(value) ? value[0] : value}`);
           }
-          setErrorMessage(errorMessages.join(" | "));
+          setResultModal({
+            open: true,
+            success: false,
+            message: errorMessages.join(" | ")
+          });
         } else if (status === 401) {
-          setErrorMessage("احراز هویت ناموفق. لطفاً دوباره وارد شوید");
+          setResultModal({
+            open: true,
+            success: false,
+            message: "احراز هویت ناموفق. لطفاً دوباره وارد شوید"
+          });
         } else {
-          setErrorMessage(data?.detail || "خطا در ثبت آگهی");
+          setResultModal({
+            open: true,
+            success: false,
+            message: data?.detail || "خطا در ثبت آگهی"
+          });
         }
       } else {
-        setErrorMessage(error.message || "خطا در ثبت آگهی");
+        setResultModal({
+          open: true,
+          success: false,
+          message: error.message || "خطا در ثبت آگهی"
+        });
       }
     } finally {
       setLoading(false);
@@ -220,6 +249,13 @@ export default function CreatePropertyAd() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#F6F7FB] py-6 px-4 pb-32 md:pt-30">
       <div className="max-w-4xl mx-auto">
+        <div className="flex items-center gap-3 mb-4">
+          <button onClick={() => navigate(-1)} className="p-1 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition bg-white/80 backdrop-blur-sm">
+            <ArrowRight size={24} className="text-gray-700" />
+          </button>
+          <h1 className="text-2xl font-bold">{editMode ? "ویرایش آگهی" : "ثبت آگهی جدید"}</h1>
+        </div>
+
         <AdBanner />
 
         <div className="bg-white rounded-[40px] shadow-sm overflow-hidden">
@@ -293,6 +329,32 @@ export default function CreatePropertyAd() {
       </div>
 
       <div className="bg-white rounded-[40px] shadow-sm overflow-hidden mb-24"></div>
+
+      {resultModal.open && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 text-center">
+            <div className="flex justify-center mb-4">
+              {resultModal.success ? (
+                <CheckCircle size={64} className="text-green-500" />
+              ) : (
+                <XCircle size={64} className="text-red-500" />
+              )}
+            </div>
+            <h3 className="text-xl font-bold mb-2">
+              {resultModal.success ? "موفقیت آمیز" : "خطا"}
+            </h3>
+            <p className="text-gray-600 mb-6">{resultModal.message}</p>
+            <button
+              onClick={() => setResultModal({ open: false, success: false, message: "" })}
+              className={`px-6 py-2 rounded-xl text-white font-medium ${
+                resultModal.success ? "bg-green-500 hover:bg-green-600" : "bg-red-500 hover:bg-red-600"
+              } transition`}
+            >
+              بستن
+            </button>
+          </div>
+        </div>
+      )}
 
       <BottomNav />
     </div>

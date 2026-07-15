@@ -108,7 +108,7 @@ const bedroomLabels = {
       <div className="space-y-4 mt-4">
         <input
           type="text"
-          placeholder="جستجوی شهر..."
+          placeholder="شهر"
           value={city}
           onChange={(e) =>setCity(e.target.value)}
           className={inputClass}
@@ -116,7 +116,7 @@ const bedroomLabels = {
 
         <input
           type="text"
-          placeholder="جستجوی محله..."
+          placeholder="محله"
           value={district}
           onChange={(e) =>setDistrict(e.target.value)}
           className={inputClass}

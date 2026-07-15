@@ -17,12 +17,6 @@ export default function AdBanner() {
         جزئیات محل سکونت خود را وارد کنید تا بهترین
         هم‌اتاقی‌ها با شما ارتباط بگیرند.
       </p>
-
-      <div className="mt-8">
-        <div className="bg-blue-500 rounded-full px-5 py-3">
-          اعتبار آگهی: ۶۰ روز
-        </div>
-      </div>
     </div>
   );
 }
