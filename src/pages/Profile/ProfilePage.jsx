@@ -20,15 +20,21 @@ function calculateAge(birthDate) {
   return age;
 }
 
+function generateUsername(name) {
+  if (!name) return "example";
+  return name.replace(/\s+/g, "_");
+}
+
 function mapProfileToUser(profile) {
   const gender = profile.gender || "male";
   const defaultImage = gender === "male" 
     ? "/images/default-male.png" 
     : "/images/default-female.png";
+  const username = profile.username || generateUsername(profile.name || profile.email || "example");
 
   return {
     id: profile.id || "",
-    username: profile.username || "example",
+    username: username,
     fullName: profile.name || profile.username || "نام نام خانوادگی",
     email: profile.email || null,
     phone: profile.phone || null,
@@ -40,6 +46,7 @@ function mapProfileToUser(profile) {
     depositBudget: profile.budget_max ?? "",
     city: profile.city || "",
     neighborhood: profile.neighborhood || "",
+    homieDesired: profile.homie_desired || false,
     tags: [],
     createdAt: profile.created_at || "",
     updatedAt: profile.updated_at || "",
@@ -58,6 +65,7 @@ function mapUserToProfilePayload(user) {
   if (user.neighborhood) payload.neighborhood = user.neighborhood;
   if (user.email) payload.email = user.email;
   if (user.phone) payload.phone = user.phone;
+  if (user.homieDesired !== undefined) payload.homie_desired = user.homieDesired;
   return payload;
 }
 
@@ -102,6 +110,7 @@ export default function ProfilePage() {
     depositBudget: "",
     city: "",
     neighborhood: "",
+    homieDesired: false,
     tags: [],
     createdAt: "",
     updatedAt: "",
@@ -272,7 +281,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-6">
-            <HousingSection user={user} />
+            <HousingSection user={user} setUser={setUser} />
             <BadgesSection user={user} setUser={setUser} />
             <PsychologySection 
               user={user}

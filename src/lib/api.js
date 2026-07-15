@@ -46,21 +46,21 @@ async function request(path, options = {}) {
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
 
- if (!response.ok) {
-    const error = new Error(
-      data?.detail || 
-      data?.message || 
-      response.statusText || 
-      "خطا در ارتباط با سرور"
-    );
-     error.response = {
-      status: response.status,
-      statusText: response.statusText,
-      data: data,
-    };
-    
-    throw error;
-  }
+  if (!response.ok) {
+      const error = new Error(
+        data?.detail || 
+        data?.message || 
+        response.statusText || 
+        "خطا در ارتباط با سرور"
+      );
+      error.response = {
+        status: response.status,
+        statusText: response.statusText,
+        data: data,
+      };
+      
+      throw error;
+    }
 
   return data;
 }
@@ -236,3 +236,52 @@ export function patchUserVector(id, data) {
   });
 }
 
+export function createAdvertisement(data) {
+  return request("/api/advertisement/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function listAdvertisements(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return request(`/api/advertisement/list/${query ? `?${query}` : ""}`);
+}
+
+export function getAdvertisement(id) {
+  return request(`/api/advertisement/get/${id}/`);
+}
+
+export function updateAdvertisement(id, data) {
+  return request(`/api/advertisement/update/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteAdvertisement(id) {
+  return request(`/api/advertisement/delete/${id}/`, {
+    method: "DELETE",
+  });
+}
+
+export function addFavorite(advertisementId) {
+  return request("/api/advertisement/favorite/create/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function createUserRequest(advertisementId) {
+  return request("/api/advertisement/request/create-user/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function createGroupRequest(advertisementId, groupId) {
+  return request("/api/advertisement/request/create-group/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId, group: groupId }),
+  });
+}

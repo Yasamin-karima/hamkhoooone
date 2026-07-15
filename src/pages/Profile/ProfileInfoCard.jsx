@@ -30,6 +30,7 @@ function mapUserToProfilePayload(user) {
     neighborhood: user.neighborhood || "",
     email: user.email || "",
     phone: user.phone || null,
+    homie_desired: user.homieDesired || false,
   };
 }
 
@@ -90,6 +91,7 @@ export default function ProfileInfoCard({
         neighborhood: profile.neighborhood ?? user.neighborhood,
         email: profile.email ?? user.email,
         phone: profile.phone ?? user.phone,
+        homieDesired: profile.homie_desired ?? user.homieDesired,
       });
       setSelectedFile(null);
       setTempImage(null);
