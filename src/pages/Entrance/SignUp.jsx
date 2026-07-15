@@ -62,6 +62,12 @@ export default function SignUp() {
       return;
     }
 
+    if (email.trim().length > 254) {
+      setIsSuccess(false);
+      setMessage("ایمیل نباید بیشتر از ۲۵۴ کاراکتر باشد");
+      return;
+    }
+
     if (password.length < 8) {
       setIsSuccess(false);
       setMessage("رمز عبور باید حداقل ۸ کاراکتر باشد");
