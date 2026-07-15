@@ -46,7 +46,7 @@ async function request(path, options = {}) {
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
 
- if (!response.ok) {
+  if (!response.ok) {
     const error = new Error(
       data?.detail || 
       data?.message || 
@@ -58,7 +58,7 @@ async function request(path, options = {}) {
       statusText: response.statusText,
       data: data,
     };
-    
+    error.status = response.status;
     throw error;
   }
 
@@ -202,12 +202,19 @@ export function acceptGroupInvite(inviteId) {
 
 export function getGroupMessages(groupId) {
   return request(`/api/group/${groupId}/messages/`);
+
 }
 
-export function sendGroupMessage(groupId, content) {
-  return request(`/api/group/${groupId}/messages/`, {
+export function AddToFavorites(advertisementId) {
+  return request(`/api/advertisement/favorite/create/`, {
     method: "POST",
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function RemoveFromFavorites(favoriteId) {
+  return request(`/api/advertisement/favorite/${favoriteId}/`, {
+    method: "DELETE",
   });
 }
 

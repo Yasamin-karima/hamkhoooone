@@ -118,7 +118,11 @@ export default function Login() {
 
           <Link
             to="/signup"
+<<<<<<< HEAD
             className="text-indigo-600 font-bold hover:text-indigo-800"
+=======
+            className="text-indigo-600 font-bold mr-2 hover:text-indigo-800"
+>>>>>>> favorite-fix
           >
             ایجاد حساب جدید
           </Link>
