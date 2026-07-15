@@ -210,24 +210,37 @@ export default function MyRoomsPage() {
   const getSortedRooms = (rooms) => {
     if (!activeSort) return rooms;
     
-    const sorted = [...rooms];
-  
-    switch (activeSort) {
+      const sorted = [...rooms];
+    const isDesc = activeSort.startsWith('-');
+    const sortKey = isDesc ? activeSort.substring(1) : activeSort;
+
+    switch (sortKey) {
       case "deposit":
-        sorted.sort((a, b) => getNumber(a.deposit) - getNumber(b.deposit));
+        sorted.sort((a, b) => {
+          const valA = getNumber(a.deposit);
+          const valB = getNumber(b.deposit);
+          return isDesc ? valB - valA : valA - valB;
+        });
         break;
       case "rent":
-        sorted.sort((a, b) => getNumber(a.rent) - getNumber(b.rent));
+        sorted.sort((a, b) => {
+          const valA = getNumber(a.rent);
+          const valB = getNumber(b.rent);
+          return isDesc ? valB - valA : valA - valB;
+        });
         break;
       case "latest":
-        sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
+        sorted.sort((a, b) => {
+          const dateA = new Date(a.date);
+          const dateB = new Date(b.date);
+          return isDesc ? dateB - dateA : dateA - dateB;
+        });
         break;
       default:
         break;
     }
     return sorted;
   };
-
   const filteredByGender = getFilteredByGender();
   const finalRooms = getSortedRooms(filteredByGender);
 
