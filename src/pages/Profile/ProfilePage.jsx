@@ -7,6 +7,12 @@ import PsychologySection from "./PsychologySection";
 import BottomNav from "../BottomNav";
 import { getProfile, listProfileTags, getUserTags, addTagToUser, removeTagFromUser, getUserVectors } from "../../lib/api";
 
+// https://uploadkon.ir/uploads/e4bb15_26default-female.png
+// https://uploadkon.ir/uploads/649a15_26default-male.png
+
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
 function calculateAge(birthDate) {
   if (!birthDate) return null;
   const birth = new Date(birthDate);
@@ -28,8 +34,8 @@ function generateUsername(name) {
 function mapProfileToUser(profile) {
   const gender = profile.gender || "male";
   const defaultImage = gender === "male" 
-    ? "/images/default-male.png" 
-    : "/images/default-female.png";
+    ? DEFAULT_MALE_IMAGE
+    : DEFAULT_FEMALE_IMAGE;
   const username = profile.username || generateUsername(profile.name || profile.email || "example");
   const age = parseInt(profile.occupation) || calculateAge(profile.birth_date);
 
@@ -56,23 +62,6 @@ function mapProfileToUser(profile) {
     createdAt: "",
     updatedAt: "",
   };
-}
-
-function mapUserToProfilePayload(user) {
-  const payload = {};
-  if (user.fullName) payload.name = user.fullName;
-  if (user.username) payload.username = user.username;
-  if (user.gender) payload.gender = user.gender;
-  if (user.about) payload.bio = user.about;
-  if (user.rentBudget) payload.budget_min = user.rentBudget;
-  if (user.depositBudget) payload.budget_max = user.depositBudget;
-  if (user.city) payload.city = user.city;
-  if (user.neighborhood) payload.neighborhood = user.neighborhood;
-  if (user.email) payload.email = user.email;
-  if (user.phone) payload.phone = user.phone;
-  if (user.homieDesired !== undefined) payload.homie_desired = user.homieDesired;
-  if (user.age) payload.occupation = String(user.age);
-  return payload;
 }
 
 function isProfileComplete(user) {
@@ -173,7 +162,6 @@ export default function ProfilePage() {
               } else {
                 setVectors([]);
               }
-              console.log("Vectors loaded:", userVectors);
             }
           } catch (vectorError) {
             if (isMounted) {

@@ -3,6 +3,19 @@ import { ArrowRight, MoreHorizontal, Users, X, UserPlus, Send, Trash2, Link, Use
 import { useNavigate } from "react-router-dom";
 import * as api from "../../lib/api";
 
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
+function getDefaultImage(gender) {
+  return gender === "female" ? DEFAULT_FEMALE_IMAGE : DEFAULT_MALE_IMAGE;
+}
+
+function getGroupAvatar(name) {
+  if (!name || name.trim() === "") return DEFAULT_MALE_IMAGE;
+  const firstChar = name.trim().charAt(0);
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(firstChar)}&background=6C63FF&color=fff&size=200&font-size=0.5`;
+}
+
 export default function GroupChat({ 
   chat, 
   messages: initialMessages, 
@@ -177,6 +190,8 @@ export default function GroupChat({
     return allUsers.find(u => u.id === id);
   };
 
+  const groupAvatar = chat.profileImage || getGroupAvatar(chat.fullName);
+
   return (
     <div className="flex flex-col h-full w-full bg-[#F0F2F8] md:pt-17">
 
@@ -186,7 +201,7 @@ export default function GroupChat({
             <ArrowRight size={24} className="text-gray-700" />
           </button>
           <img 
-            src={chat.profileImage || (chat.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} 
+            src={groupAvatar}
             alt="" 
             className="w-10 h-10 rounded-full object-cover" 
           />
@@ -259,7 +274,7 @@ export default function GroupChat({
               {!msg.isMe && sender && (
                 <div className="flex items-center gap-2 mb-1 mr-1">
                   <img 
-                    src={sender.profileImage || (sender.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} 
+                    src={sender.profileImage || (sender.gender === "female" ? DEFAULT_FEMALE_IMAGE : DEFAULT_MALE_IMAGE)} 
                     alt="" 
                     className="w-6 h-6 rounded-full object-cover" 
                   />
@@ -320,7 +335,7 @@ export default function GroupChat({
                 >
                   <div className="flex items-center gap-3">
                     <img 
-                      src={member.profileImage || (member.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} 
+                      src={member.profileImage || (member.gender === "female" ? DEFAULT_FEMALE_IMAGE : DEFAULT_MALE_IMAGE)} 
                       alt={member.fullName} 
                       className="w-10 h-10 rounded-full object-cover" 
                     />

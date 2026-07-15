@@ -4,6 +4,9 @@ import { useState, useEffect } from "react";
 import BottomNav from "../BottomNav";
 import { listUsers, getUserTags, getUserVectors, getProfile } from "../../lib/api";
 
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
 export default function RoommateDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -26,13 +29,16 @@ export default function RoommateDetailPage() {
           
           const age = parseInt(fullProfile.occupation) || calculateAge(fullProfile.birth_date);
           
+          const gender = fullProfile.gender || "male";
+          const defaultImage = gender === "male" ? DEFAULT_MALE_IMAGE : DEFAULT_FEMALE_IMAGE;
+          
           setRoommate({
             id: fullProfile.id,
             fullName: fullProfile.name || fullProfile.username || "کاربر هم‌خونه",
             username: fullProfile.username || "",
             age: age,
-            gender: fullProfile.gender || "male",
-            profileImage: fullProfile.picture || null,
+            gender: gender,
+            profileImage: fullProfile.picture || defaultImage,
             haveHouse: false,
             about: fullProfile.bio || "",
             rentBudget: fullProfile.budget_min || 0,
@@ -118,11 +124,6 @@ export default function RoommateDetailPage() {
     return price ? price.toLocaleString("fa-IR") : "۰";
   };
 
-  const defaultImage =
-    roommate.gender === "female"
-      ? "/images/default-female.png"
-      : "/images/default-male.png";
-
   const hasPhone = roommate.phone && roommate.phone.trim() !== "";
   const hasEmail = roommate.email && roommate.email.trim() !== "";
 
@@ -140,7 +141,7 @@ export default function RoommateDetailPage() {
           <div className="text-center p-6">
             <div className="relative inline-block">
               <img
-                src={roommate.profileImage || defaultImage}
+                src={roommate.profileImage}
                 alt={roommate.fullName}
                 className="w-40 h-40 rounded-full object-cover shadow-lg"
               />
@@ -260,7 +261,7 @@ export default function RoommateDetailPage() {
                 </div>
               ))
             ) : (
-              <p className="text-gray-400 text-center py-4">هیچ تست روانشناسی ثبت نشده است</p>
+              <p className="text-gray-400 text-center py-4"></p>
             )}
           </div>
         </div>

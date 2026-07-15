@@ -5,6 +5,19 @@ import GroupChat from "./GroupChat";
 import BottomNav from "../BottomNav";
 import * as api from "../../lib/api";
 
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
+function getDefaultImage(gender) {
+  return gender === "female" ? DEFAULT_FEMALE_IMAGE : DEFAULT_MALE_IMAGE;
+}
+
+function getGroupAvatar(name) {
+  if (!name || name.trim() === "") return DEFAULT_MALE_IMAGE;
+  const firstChar = name.trim().charAt(0);
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(firstChar)}&background=6C63FF&color=fff&size=200&font-size=0.5`;
+}
+
 export default function ChatPage() {
   const [currentView, setCurrentView] = useState("list");
   const [activeChat, setActiveChat] = useState(null);
@@ -14,7 +27,8 @@ export default function ChatPage() {
   const [showJoinGroupModal, setShowJoinGroupModal] = useState(false);
   const [groupCreationStep, setGroupCreationStep] = useState("form");
   const [createdGroupLink, setCreatedGroupLink] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState({});
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -28,6 +42,7 @@ export default function ChatPage() {
   const loadInitialData = async () => {
     try {
       setLoading(true);
+      setError(null);
       
       const groups = await api.listMyGroups();
       setMyGroups(groups?.results || []);
@@ -41,7 +56,7 @@ export default function ChatPage() {
           fullName: g.name,
           username: `group_${g.id}`,
           type: "group",
-          profileImage: g.picture || null,
+          profileImage: getGroupAvatar(g.name),
           adminId: g.admin_id || "current",
           members: g.members || [],
           lastMessage: "",
@@ -54,7 +69,8 @@ export default function ChatPage() {
           fullName: u.name || u.username,
           username: u.username,
           type: "private",
-          profileImage: u.picture || null,
+          profileImage: u.picture || getDefaultImage(u.gender),
+          gender: u.gender || "male",
           lastMessage: "",
           time: "",
           unread: 0,
@@ -66,6 +82,7 @@ export default function ChatPage() {
       
     } catch (error) {
       console.error("Error loading data:", error);
+      setError("خطا در بارگذاری چت‌ها");
     } finally {
       setLoading(false);
     }
@@ -82,7 +99,7 @@ export default function ChatPage() {
           fullName: g.name,
           username: `group_${g.id}`,
           type: "group",
-          profileImage: g.picture || null,
+          profileImage: getGroupAvatar(g.name),
           adminId: g.admin_id || "current",
           members: g.members || [],
           lastMessage: "",
@@ -113,7 +130,8 @@ export default function ChatPage() {
     setPendingRequests(prev => prev.filter(r => r.targetChatId !== chatId));
     setChats(prev => prev.filter(c => c.id !== chatId));
     if (activeChat && activeChat.id === chatId) {
-      handleBack();
+      setActiveChat(null);
+      setCurrentView("list");
     }
   };
 
@@ -129,6 +147,7 @@ export default function ChatPage() {
   const handleCreateGroup = async (groupName, memberIds) => {
     try {
       setLoading(true);
+      setError(null);
       
       const group = await api.createGroup({
         name: groupName || "گروه جدید",
@@ -143,7 +162,7 @@ export default function ChatPage() {
         fullName: group.name || groupName || "گروه جدید",
         username: `group_${group.id}`,
         type: "group",
-        profileImage: group.picture || null,
+        profileImage: getGroupAvatar(group.name || groupName),
         adminId: "current",
         members: ["current"],
         lastMessage: "گروه ایجاد شد",
@@ -170,7 +189,8 @@ export default function ChatPage() {
       setGroupCreationStep("link");
       
     } catch (error) {
-      alert(error.message || "خطا در ایجاد گروه");
+      console.error("Error creating group:", error);
+      setError(error.message || "خطا در ایجاد گروه");
     } finally {
       setLoading(false);
     }
@@ -186,6 +206,7 @@ export default function ChatPage() {
   const handleAddContact = async (userId) => {
     try {
       setLoading(true);
+      setError(null);
       
       const targetUser = users.find(u => u.id === userId);
       if (!targetUser) {
@@ -208,7 +229,8 @@ export default function ChatPage() {
       alert("درخواست ارسال شد");
       
     } catch (error) {
-      alert(error.message || "خطا در ارسال درخواست");
+      console.error("Error adding contact:", error);
+      setError(error.message || "خطا در ارسال درخواست");
     } finally {
       setLoading(false);
     }
@@ -217,6 +239,7 @@ export default function ChatPage() {
   const handleJoinGroup = async (link) => {
     try {
       setLoading(true);
+      setError(null);
       
       const groupId = link.split('/').pop() || link;
       
@@ -230,7 +253,8 @@ export default function ChatPage() {
       alert("درخواست عضویت ارسال شد");
       
     } catch (error) {
-      alert(error.message || "خطا در ارسال درخواست عضویت");
+      console.error("Error joining group:", error);
+      setError(error.message || "خطا در ارسال درخواست عضویت");
     } finally {
       setLoading(false);
     }
@@ -239,6 +263,7 @@ export default function ChatPage() {
   const handleLeaveGroup = async (groupId) => {
     try {
       setLoading(true);
+      setError(null);
       
       await api.leaveGroup(groupId);
       
@@ -252,7 +277,8 @@ export default function ChatPage() {
       alert("از گروه خارج شدید");
       
     } catch (error) {
-      alert(error.message || "خطا در خروج از گروه");
+      console.error("Error leaving group:", error);
+      setError(error.message || "خطا در خروج از گروه");
     } finally {
       setLoading(false);
     }
@@ -261,11 +287,12 @@ export default function ChatPage() {
   const handleAddMember = async (groupId, userId) => {
     try {
       setLoading(true);
+      setError(null);
       await api.inviteToGroup(groupId, userId);
       alert("دعوت نامه ارسال شد");
     } catch (error) {
-
-      alert(error.message || "خطا در ارسال دعوت نامه");
+      console.error("Error adding member:", error);
+      setError(error.message || "خطا در ارسال دعوت نامه");
     } finally {
       setLoading(false);
     }
@@ -274,12 +301,13 @@ export default function ChatPage() {
   const handleRemoveMember = async (groupId, userId) => {
     try {
       setLoading(true);
+      setError(null);
       await api.removeMemberFromGroup(groupId, userId);
       alert("عضو حذف شد");
       await loadGroups();
     } catch (error) {
-
-      alert(error.message || "خطا در حذف عضو");
+      console.error("Error removing member:", error);
+      setError(error.message || "خطا در حذف عضو");
     } finally {
       setLoading(false);
     }
@@ -297,12 +325,23 @@ export default function ChatPage() {
     }
   };
 
+  if (loading) {
+    return (
+      <div dir="rtl" className="min-h-screen bg-[#f5f6fa] flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="mt-4 text-gray-600">در حال بارگذاری...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div dir="rtl" className="h-screen w-screen bg-[#f5f6fa] flex flex-col overflow-hidden">
       <div className="flex-1 flex flex-col w-full h-full overflow-hidden relative">
-        {loading && (
-          <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center">
-            <div className="bg-white p-4 rounded-xl">در حال بارگذاری...</div>
+        {error && (
+          <div className="bg-red-100 text-red-700 p-3 rounded-xl m-4 text-center">
+            {error}
           </div>
         )}
 

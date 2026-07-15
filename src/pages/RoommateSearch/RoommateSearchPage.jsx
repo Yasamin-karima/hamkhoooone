@@ -5,10 +5,14 @@ import SearchFilters from "./SearchFilters";
 import RoommateCard from "./RoommateCard";
 import { listUsers, getUserTags } from "../../lib/api";
 
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
 export default function RoommateSearchPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roommates, setRoommates] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState({
     gender: "",
@@ -25,7 +29,7 @@ export default function RoommateSearchPage() {
   useEffect(() => {
     async function loadRoommates() {
       try {
-        setLoading(true);
+        setInitialLoading(true);
         setError("");
         const response = await listUsers({ homie_desired: true });
         const users = response.results || [];
@@ -43,16 +47,17 @@ export default function RoommateSearchPage() {
           } catch (tagError) {
             console.log(`No tags for user ${user.id}:`, tagError.message);
           }
-          
-          console.log(`User ${user.username} tags:`, tags);
-          
+
+          const gender = user.gender || "male";
+          const defaultImage = gender === "male" ? DEFAULT_MALE_IMAGE : DEFAULT_FEMALE_IMAGE;
+
           return {
             id: user.id,
             fullName: user.name || user.username || "کاربر هم‌خونه",
             username: user.username || "",
             age: age,
-            gender: user.gender || "male",
-            profileImage: user.picture || null,
+            gender: gender,
+            profileImage: user.picture || defaultImage,
             haveHouse: false,
             about: user.bio || "",
             rentBudget: user.budget_min || 0,
@@ -67,18 +72,30 @@ export default function RoommateSearchPage() {
           };
         }));
         
-        console.log("Mapped users with tags:", mappedUsers);
         setRoommates(mappedUsers);
       } catch (err) {
         console.log(err);
         setError("خطا در دریافت لیست هم‌اتاقی‌ها");
       } finally {
-        setLoading(false);
+        setInitialLoading(false);
       }
     }
     
     loadRoommates();
   }, []);
+
+  useEffect(() => {
+    if (!initialLoading) {
+      setLoading(true);
+      setError("");
+      
+      const timer = setTimeout(() => {
+        setLoading(false);
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [filters, searchTerm]);
 
   function calculateAge(birthDate) {
     if (!birthDate) return null;
@@ -168,7 +185,7 @@ export default function RoommateSearchPage() {
     setSearchTerm("");
   };
 
-  if (loading) {
+  if (initialLoading) {
     return (
       <div dir="rtl" className="min-h-screen bg-[#f5f6fa] flex items-center justify-center md:pt-16">
         <div className="text-center">
@@ -207,15 +224,22 @@ export default function RoommateSearchPage() {
           onClear={clearFilters}
         />
 
-        <p className="text-gray-500 mb-4 mt-4">{sortedRoommates.length} نفر پیدا شد</p>
+        {loading ? (
+          <div className="mt-5 bg-white rounded-3xl p-10 text-center text-gray-500">
+            در حال بارگذاری...
+          </div>
+        ) : (
+          <>
+            <p className="text-gray-500 mb-4 mt-4">{sortedRoommates.length} نفر پیدا شد</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {sortedRoommates.map((roommate) => (
+                <RoommateCard key={roommate.id} roommate={roommate} />
+              ))}
+            </div>
+          </>
+        )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {sortedRoommates.map((roommate) => (
-            <RoommateCard key={roommate.id} roommate={roommate} />
-          ))}
-        </div>
-
-        {sortedRoommates.length === 0 && (
+        {!loading && sortedRoommates.length === 0 && (
           <div className="text-center py-12 bg-white rounded-2xl">
             <p className="text-gray-500">هیچ هم‌اتاقی با این شرایط پیدا نشد</p>
             <button

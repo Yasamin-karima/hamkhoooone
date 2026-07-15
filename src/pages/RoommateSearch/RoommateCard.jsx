@@ -1,6 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { MapPin, Home, Check } from "lucide-react";
 
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
 export default function RoommateCard({ roommate }) {
   const navigate = useNavigate();
 
@@ -13,6 +16,8 @@ export default function RoommateCard({ roommate }) {
   };
 
   const isVerified = roommate.phoneVerified && roommate.emailVerified;
+  const gender = roommate.gender || "male";
+  const defaultImage = gender === "male" ? DEFAULT_MALE_IMAGE : DEFAULT_FEMALE_IMAGE;
 
   return (
     <div
@@ -24,12 +29,7 @@ export default function RoommateCard({ roommate }) {
           <div className="relative shrink-0">
             <div className={`w-16 h-16 rounded-full ${isVerified ? "ring-2 ring-offset-2 ring-blue-500" : ""}`}>
               <img
-                src={
-                  roommate.profileImage ||
-                  (roommate.gender === "female"
-                    ? "/images/default-female.png"
-                    : "/images/default-male.png")
-                }
+                src={roommate.profileImage || defaultImage}
                 alt={roommate.fullName}
                 className="w-full h-full rounded-full object-cover"
               />
@@ -60,16 +60,16 @@ export default function RoommateCard({ roommate }) {
 
         <div className="grid grid-cols-2 gap-2 mb-3">
           <div className="bg-linear-to-br from-indigo-50 to-indigo-100 rounded-xl p-3 border border-indigo-200">
-            <p className="text-xs text-indigo-600 font-medium">اجاره ماهانه</p>
+            <p className="text-xs text-indigo-600 font-medium">بودجه اجاره</p>
             <p className="font-bold text-indigo-700 text-sm mt-1">
-              {formatPrice(roommate.rentBudget)} تومان
+              {roommate.rentBudget ? formatPrice(roommate.rentBudget) : "۰"} تومان
             </p>
           </div>
 
           <div className="bg-linear-to-br from-emerald-50 to-emerald-100 rounded-xl p-3 border border-emerald-200">
-            <p className="text-xs text-emerald-600 font-medium">بودجه کل</p>
+            <p className="text-xs text-emerald-600 font-medium">بودجه رهن</p>
             <p className="font-bold text-emerald-700 text-sm mt-1">
-              {formatPrice(roommate.depositBudget)} تومان
+              {roommate.depositBudget ? formatPrice(roommate.depositBudget) : "۰"} تومان
             </p>
           </div>
         </div>
