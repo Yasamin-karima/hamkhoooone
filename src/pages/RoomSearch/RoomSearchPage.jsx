@@ -107,7 +107,7 @@ export default function RoomSearchPage() {
       roomDescription: apiRoom.description || "",
       city: apiRoom.city || "",
       district: apiRoom.district || "",
-      mainImage: apiRoom.image || "/images/default-room.jpg",
+      mainImage: apiRoom.image || "/images/room1.jpg",
       galleryImages: apiRoom.gallery_images || [],
       bathrooms: apiRoom.bathroom_count || 0,
       roommates: apiRoom.maximum_occupants || 0,
@@ -185,12 +185,6 @@ export default function RoomSearchPage() {
       const myRoomsCount = mappedRooms.filter(room => room.createdByMe).length;
       
       setAdvertisements(mappedRooms);
-      setPagination({
-        count: data.count || 0,
-        next: data.next,
-        previous: data.previous,
-      });
-      
     } catch (err) {
       setError(err.message || "خطا در بارگذاری آگهی‌ها");
     } finally {

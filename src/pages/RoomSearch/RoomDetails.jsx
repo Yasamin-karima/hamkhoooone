@@ -93,7 +93,7 @@ export default function RoomDetails() {
       roomDescription: apiRoom.description || "",
       city: apiRoom.city || "",
       district: apiRoom.district || "",
-      mainImage: apiRoom.image || "/images/default-room.jpg",
+      mainImage: apiRoom.image || "/images/room1.jpg",
       galleryImages: apiRoom.gallery_images || [],
       bathrooms: apiRoom.bathroom_count || 0,
       roommates: apiRoom.maximum_occupants || 0,
