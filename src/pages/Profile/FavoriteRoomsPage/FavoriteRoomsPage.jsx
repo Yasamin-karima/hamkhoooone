@@ -1,278 +1,320 @@
-import { useEffect, useState } from "react";
+const API_BASE_URL = "https://homie-restapi.darkube.ir";
 
-import SearchFilters from "../../RoomSearch/SearchFilters";
-import AdvancedFilterModal from "../../RoomSearch/AdvancedFilterModal";
-import RoomCard from "../../RoomSearch/RoomCard";
+const ACCESS_TOKEN_KEY = "hamkhoone_access_token";
+const REFRESH_TOKEN_KEY = "hamkhoone_refresh_token";
 
-import BottomNav from "../../BottomNav";
+export function hasAccessToken() {
+  return Boolean(localStorage.getItem(ACCESS_TOKEN_KEY));
+}
 
+export function getAccessToken() {
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
 
-export default function FavoritePage() {
-  const [gender, setGender] = useState(null);
-  const [activeSort, setActiveSort] = useState(null);
+export function setTokenPair(tokens) {
+  if (tokens?.access) {
+    localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
+  }
+  if (tokens?.refresh) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
+  }
+}
 
-  const [advancedModal, setAdvancedModal] = useState(false);
+export function clearTokenPair() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
 
-  const [advancedFilters, setAdvancedFilters] =
-  useState({
-    maxRent: "",
-    maxDeposit: "",
-    minBedrooms: "",
-    mapType: "",
-    unitType: "",
+async function request(path, options = {}) {
+  const headers = new Headers(options.headers ?? {});
+  const token = getAccessToken();
+  const isFormData = options.body instanceof FormData;
+
+  if (!isFormData && !headers.has("Content-Type") && options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: isFormData ? undefined : headers,
   });
-  const [draftFilters, setDraftFilters] =
-  useState({
-    maxRent: "",
-    maxDeposit: "",
-    minBedrooms: "",
-    mapType: "",
-    unitType: "",
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    const error = new Error(
+      data?.detail || 
+      data?.message || 
+      response.statusText || 
+      "خطا در ارتباط با سرور"
+    );
+     error.response = {
+      status: response.status,
+      statusText: response.statusText,
+      data: data,
+    };
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+}
+
+export async function login(username, password) {
+  const tokens = await request("/api/profile/auth/login/", {
+    method: "POST",
+    body: JSON.stringify({ 
+      username: username.trim(), 
+      password: password 
+    }),
   });
-  const bedroomValue = {
-  studio: 0,
-  1: 1,
-  2: 2,
-  3: 3,
-  4: 4,
-  5: 5,
-  6: 6,
-  7: 7,
-};
-
-  
- const [rooms, setRooms] = useState([]);
-
-useEffect(() => {
-  const favorites =
-    JSON.parse(
-      localStorage.getItem("favoriteRooms")
-    ) || [];
-
-  setRooms(favorites);
-}, []);
-
-  const getNumber = (value) =>
-    Number(
-      value
-        .replace(/[۰-۹]/g, (d) =>
-          "۰۱۲۳۴۵۶۷۸۹".indexOf(d)
-        )
-        .replace(/[^\d]/g, "")
-    );
-
-  const durationOrder = {
-    flexible: 1,
-    yearly: 2,
-    fixed: 3,
-  };
-
-  let filteredRooms = [...rooms];
-
-  // فیلتر جنسیت
-  if (gender) {
-    filteredRooms = filteredRooms.filter(
-      (room) => room.gender === gender
-    );
-  }
-
-  if (advancedFilters.mapType) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      room.mapType ===
-      advancedFilters.mapType
-  );
+  setTokenPair(tokens);
+  return tokens;
 }
 
- if (advancedFilters.unitType) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      room.unitType ===
-      advancedFilters.unitType
-  );
-}
- 
-if (advancedFilters.minBedrooms) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      bedroomValue[room.bedrooms] >=
-      Number(
-        advancedFilters.minBedrooms
-      )
-  );
-}
-  if (advancedFilters.maxRent) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      getNumber(room.rent) <=
-      Number(advancedFilters.maxRent)
-  );
-} 
-
-if (advancedFilters.maxDeposit) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      getNumber(room.deposit) <=
-      Number(
-        advancedFilters.maxDeposit
-      )
-  );
+export async function signup({ username, password, email }) {
+  const tokens = await request("/api/profile/auth/signup/", {
+    method: "POST",
+    body: JSON.stringify({ 
+      username, 
+      password, 
+      email  
+    }),
+  });
+  setTokenPair(tokens);
+  return tokens;
 }
 
-  // مرتب سازی ودیعه
-  if (activeSort === "deposit") {
-    filteredRooms.sort(
-      (a, b) =>
-        getNumber(a.deposit) -
-        getNumber(b.deposit)
-    );
-  }
+export function getProfile() {
+  return request("/api/profile/get-profile/");
+}
 
-  // مرتب سازی اجاره
-  if (activeSort === "rent") {
-    filteredRooms.sort(
-      (a, b) =>
-        getNumber(a.rent) -
-        getNumber(b.rent)
-    );
-  }
+export function updateProfile(payload) {
+  return request("/api/profile/profile/update/", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
 
-  // مرتب سازی تاریخ خالی شدن
-  if (activeSort === "duration") {
-    filteredRooms.sort(
-      (a, b) =>
-        durationOrder[a.duration] -
-        durationOrder[b.duration]
-    );
-  }
+export function listProfileTags() {
+  return request("/api/profile/list-tags/");
+}
 
-  // جدیدترین
-  if (activeSort === "latest") {
-    filteredRooms.sort(
-      (a, b) =>
-        new Date(
-          b.date.replaceAll("/", "-")
-        ) -
-        new Date(
-          a.date.replaceAll("/", "-")
-        )
-    );
-  }
+export function getUserTags(userId) {
+  return request(`/api/profile/users/${userId}/list-tags/`);
+}
 
-  return (
-    <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
-      <div className="max-w-7xl mx-auto p-4 pb-32">
+export function addTagToUser(userId, tagId) {
+  return request(`/api/profile/users/${userId}/tags/add/`, {
+    method: "POST",
+    body: JSON.stringify({ tag: tagId }),
+  });
+}
 
-        {/* Header */}
-        <div className="mb-6">
+export function removeTagFromUser(userId, tagId) {
+  return request(`/api/profile/users/${userId}/tags/${tagId}/delete/`, {
+    method: "DELETE",
+  });
+}
 
-          <div className="hidden md:flex items-center justify-between">
+export function listUsers() {
+  return request("/api/profile/list-users/");
+}
 
-            <h1 className="text-2xl font-bold">
-               اتاق های مورد علاقه
-            </h1>
+export function listTags() {
+  return request("/api/profile/list-tags/");
+}
 
-            <div
-              className="
-                flex
-                bg-yellow-100
-                text-yellow-800
-                px-4
-                py-2
-                rounded-xl
-                text-sm
-                font-medium
-              "
-            >
-              {filteredRooms.length} اتاق فعال پیدا شد
-            </div>
+export function createGroup(data) {
+  return request("/api/group/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
 
-          </div>
+export function listAllGroups() {
+  return request("/api/group/list-all/");
+}
 
-          <div className="md:hidden">
+export function listMyGroups() {
+  return request("/api/group/list-mine/");
+}
 
-            <h1 className="text-2xl font-bold mb-2">
-              اتاق های مورد علاقه 
-            </h1>
+export function getGroupMembers(groupId) {
+  return request(`/api/group/list-member/${groupId}/`);
+}
 
-            <div
-              className="
-                flex
-                w-full
-                bg-yellow-100
-                text-yellow-800
-                px-4
-                py-2
-                rounded-xl
-                text-sm
-                font-medium
-              "
-            >
-              {filteredRooms.length} اتاق فعال پیدا شد
-            </div>
+export function deleteGroup(groupId) {
+  return request(`/api/group/${groupId}/delete/`, {
+    method: "DELETE",
+  });
+}
 
-          </div>
+export function inviteToGroup(groupId, userId) {
+  return request(`/api/group/${groupId}/invite/`, {
+    method: "POST",
+    body: JSON.stringify({ user_id: userId }),
+  });
+}
 
-        </div>
+export function leaveGroup(groupId) {
+  return request(`/api/group/${groupId}/leave/`, {
+    method: "DELETE",
+  });
+}
 
-        <SearchFilters
-          gender={gender}
-          setGender={setGender}
-          activeSort={activeSort}
-          setActiveSort={setActiveSort}
-          onAdvancedClick={() => {
-            setDraftFilters(advancedFilters);
-            setAdvancedModal(true);
-          }}
-/>
+export function removeMemberFromGroup(groupId, userId) {
+  return request(`/api/group/${groupId}/members/${userId}/remove/`, {
+    method: "DELETE",
+  });
+}
 
-        {filteredRooms.length === 0 ? (
-          <div
-            className="
-              mt-5
-              bg-white
-              rounded-3xl
-              p-10
-              text-center
-              text-gray-500
-            "
-          >
-            آگهی‌ای با این فیلتر پیدا نشد
-          </div>
-        ) : (
-          <div
-            className="
-              mt-5
-              grid
-              grid-cols-1
-              md:grid-cols-2
-              xl:grid-cols-3
-              gap-5
-            "
-          >
-            {filteredRooms.map((room) => (
-              <RoomCard
-                key={room.id}
-                room={room}
-              />
-            ))}
-          </div>
-        )}
+export function sendGroupJoinRequest(groupId) {
+  return request(`/api/group/${groupId}/request/`, {
+    method: "POST",
+  });
+}
 
-      </div>
+export function getGroupRequests(groupId) {
+  return request(`/api/group/${groupId}/requests/`);
+}
 
-      <AdvancedFilterModal
-       open={advancedModal}
-       onClose={() => setAdvancedModal(false)}
-       filters={draftFilters}
-       setFilters={setDraftFilters}
-       onApply={() => {
-        setAdvancedFilters(draftFilters);
-        setAdvancedModal(false);}
-      }
-/>
+export function acceptGroupRequest(groupId, requestId) {
+  return request(`/api/group/${groupId}/requests/${requestId}/accept/`, {
+    method: "POST",
+  });
+}
 
-      <BottomNav />
-    </div>
-  );
+export function getGroupInvites() {
+  return request("/api/group/invites/");
+}
+
+export function acceptGroupInvite(inviteId) {
+  return request(`/api/group/invites/${inviteId}/accept/`, {
+    method: "POST",
+  });
+}
+
+export function getGroupMessages(groupId) {
+  return request(`/api/group/${groupId}/messages/`);
+}
+
+export function getUserVectors() {
+  return request("/api/profile/user-vector/get/");
+}
+
+export function createUserVector(data) {
+  return request("/api/profile/user-vector/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateUserVector(id, data) {
+  return request(`/api/profile/user-vector/update/${id}/`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export function patchUserVector(id, data) {
+  return request(`/api/profile/user-vector/update/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export function listAdvertisements(params = {}) {
+  const queryString = new URLSearchParams(params).toString();
+  const path = `/api/advertisement/list/${queryString ? `?${queryString}` : ''}`;
+  return request(path);
+}
+
+export function getAdvertisement(id) {
+  return request(`/api/advertisement/get/${id}/`);
+}
+
+export function createAdvertisement(data) {
+  return request("/api/advertisement/create/", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateAdvertisement(id, data) {
+  return request(`/api/advertisement/update/${id}/`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteAdvertisement(id) {
+  return request(`/api/advertisement/delete/${id}/`, {
+    method: "DELETE",
+  });
+}
+
+export function favoriteAdvertisement(advertisementId) {
+  return request("/api/advertisement/favorite/create/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function unfavoriteAdvertisement(favoriteId) {
+  return request(`/api/advertisement/favorite/delete/${favoriteId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function listFavoriteAdvertisements(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return request(`/api/advertisement/favorite/list/${query ? `?${query}` : ""}`);
+}
+
+export function listAdvertisementTags(params = {}) {
+  const queryString = new URLSearchParams(params).toString();
+  const path = `/api/advertisement/tags/list/${queryString ? `?${queryString}` : ''}`;
+  return request(path);
+}
+
+export function addTagToAdvertisement(advertisementId, tagId) {
+  return request(`/api/advertisement/tags/create/${advertisementId}/`, {
+    method: "POST",
+    body: JSON.stringify({ tag: tagId }),
+  });
+}
+
+export function removeTagFromAdvertisement(advertisementId, tagId) {
+  return request(`/api/advertisement/tags/${advertisementId}/delete/${tagId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function requestAdvertisementAsUser(advertisementId) {
+  return request("/api/advertisement/request/create-user/", {
+    method: "POST",
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function requestAdvertisementAsGroup(advertisementId, groupId) {
+  return request("/api/advertisement/request/create-group/", {
+    method: "POST",
+    body: JSON.stringify({ 
+      advertisement: advertisementId,
+      group: groupId 
+    }),
+  });
+}
+
+export function listMyAdvertisements(params = {}) {
+  const queryString = new URLSearchParams(params).toString();
+  const path = `/api/advertisement/list-mine/${queryString ? `?${queryString}` : ''}`;
+  return request(path);
 }

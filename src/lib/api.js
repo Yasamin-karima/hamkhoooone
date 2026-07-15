@@ -213,7 +213,7 @@ export function AddToFavorites(advertisementId) {
 }
 
 export function RemoveFromFavorites(favoriteId) {
-  return request(`/api/advertisement/favorite/${favoriteId}/`, {
+  return request(`/api/advertisement/favorite/delete/${favoriteId}/`, {
     method: "DELETE",
   });
 }
@@ -272,6 +272,17 @@ export function deleteAdvertisement(id) {
   return request(`/api/advertisement/delete/${id}/`, {
     method: "DELETE",
   });
+}
+
+export function unfavoriteAdvertisement(advertisementId) {
+  return request(`/api/advertisement/favorite/delete/${advertisementId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function listFavoriteAdvertisements(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return request(`/api/advertisement/favorite/list/${query ? `?${query}` : ""}`);
 }
 
 export function favoriteAdvertisement(advertisementId) {

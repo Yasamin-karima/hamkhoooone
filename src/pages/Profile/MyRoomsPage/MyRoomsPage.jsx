@@ -1,5 +1,6 @@
-import { useEffect, useState , useCallback} from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import SearchFilters from "../../RoomSearch/SearchFilters";
 import AdvancedFilterModal from "../../RoomSearch/AdvancedFilterModal";
 import RoomCard from "../../RoomSearch/RoomCard";
@@ -7,7 +8,8 @@ import BottomNav from "../../BottomNav";
 import { listAdvertisements, getAdvertisement, favoriteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers } from "../../../lib/api";
 
 export default function MyRoomsPage() {
- const [gender, setGender] = useState(null);
+  const navigate = useNavigate();
+  const [gender, setGender] = useState(null);
   const [activeSort, setActiveSort] = useState(null);
   const [advancedModal, setAdvancedModal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -61,8 +63,7 @@ export default function MyRoomsPage() {
           map[user.id] = user;
         });
         setUsersMap(map);
-      } catch (err) {
-      }
+      } catch (err) {}
     };
     loadUsers();
   }, []);
@@ -72,8 +73,7 @@ export default function MyRoomsPage() {
       try {
         const profile = await getProfile();
         setCurrentUserId(profile.id);
-      } catch (err) {
-      }
+      } catch (err) {}
     };
     loadProfile();
   }, []);
@@ -163,7 +163,6 @@ export default function MyRoomsPage() {
             const fullAd = await getAdvertisement(ad.id);
             return fullAd;
           } catch (err) {
-  
             return {
               ...ad,
               description: ad.description || "",
@@ -208,7 +207,7 @@ export default function MyRoomsPage() {
   const getSortedRooms = (rooms) => {
     if (!activeSort) return rooms;
     
-      const sorted = [...rooms];
+    const sorted = [...rooms];
     const isDesc = activeSort.startsWith('-');
     const sortKey = isDesc ? activeSort.substring(1) : activeSort;
 
@@ -239,6 +238,7 @@ export default function MyRoomsPage() {
     }
     return sorted;
   };
+  
   const filteredByGender = getFilteredByGender();
   const finalRooms = getSortedRooms(filteredByGender);
 
@@ -279,7 +279,10 @@ export default function MyRoomsPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
       <div className="max-w-7xl mx-auto p-4 pb-32">
-        <div className="mb-6">
+        <div className="mb-6 flex items-center gap-3">
+          <button onClick={() => navigate(-1)} className="p-1 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition">
+            <ArrowRight size={24} className="text-gray-700" />
+          </button>
           <h1 className="text-2xl font-bold">اتاق‌های من</h1>
         </div>
 
@@ -313,10 +316,7 @@ export default function MyRoomsPage() {
             <p className="text-gray-500 mb-4 mt-4">{finalRooms.length} اتاق پیدا شد</p>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {finalRooms.map((room) => (
-                <RoomCard
-                  key={room.id}
-                  room={room}
-                />
+                <RoomCard key={room.id} room={room} />
               ))}
             </div>
           </>

@@ -2,7 +2,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import BottomNav from "../BottomNav";
 import { useState, useEffect } from "react";
 import { ArrowRight, Heart, Pencil, BedDouble, Home, Wallet, Users, Bath, MapPin } from "lucide-react";
-import { getAdvertisement, favoriteAdvertisement, unfavoriteAdvertisement, deleteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers } from "../../lib/api";
+import { getAdvertisement, favoriteAdvertisement, unfavoriteAdvertisement, deleteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers, listFavoriteAdvertisements } from "../../lib/api";
 
 export default function RoomDetails() {
   const navigate = useNavigate();
@@ -13,6 +13,7 @@ export default function RoomDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [favoriteId, setFavoriteId] = useState(null);
   const [deleteMode, setDeleteMode] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(null);
   const [usersMap, setUsersMap] = useState({});
@@ -58,6 +59,23 @@ export default function RoomDetails() {
     };
     loadProfile();
   }, []);
+
+  const checkFavoriteStatus = async (advertisementId) => {
+    try {
+      const response = await listFavoriteAdvertisements();
+      const favorites = response.results || [];
+      const found = favorites.find(f => f.advertisement === advertisementId);
+      if (found) {
+        setIsFavorite(true);
+        setFavoriteId(found.id);
+      } else {
+        setIsFavorite(false);
+        setFavoriteId(null);
+      }
+    } catch (err) {
+      console.log("Error checking favorite status:", err);
+    }
+  };
 
   const mapApiRoomToDetails = (apiRoom) => {
     const isMyRoom = currentUserId ? apiRoom.created_by_person === currentUserId : false;
@@ -105,7 +123,7 @@ export default function RoomDetails() {
       
       if (location.state?.room) {
         setRoom(location.state.room);
-        setIsFavorite(location.state.room.is_favorited || false);
+        await checkFavoriteStatus(location.state.room.id);
         setLoading(false);
         return;
       }
@@ -119,7 +137,7 @@ export default function RoomDetails() {
       const data = await getAdvertisement(id);
       const mappedRoom = mapApiRoomToDetails(data);
       setRoom(mappedRoom);
-      setIsFavorite(mappedRoom.is_favorited || false);
+      await checkFavoriteStatus(id);
       
     } catch (err) {
       setError(err.message || "خطا در بارگذاری جزئیات آگهی");
@@ -138,19 +156,27 @@ export default function RoomDetails() {
     if (!room) return;
     try {
       if (isFavorite) {
-        await unfavoriteAdvertisement(room.id);
+        await unfavoriteAdvertisement(favoriteId);
+        setIsFavorite(false);
+        setFavoriteId(null);
+        setRoom(prev => ({
+          ...prev,
+          is_favorited: false,
+          favorites_count: (prev.favorites_count || 0) - 1
+        }));
       } else {
-        await favoriteAdvertisement(room.id);
+        const result = await favoriteAdvertisement(room.id);
+        setIsFavorite(true);
+        setFavoriteId(result.id);
+        setRoom(prev => ({
+          ...prev,
+          is_favorited: true,
+          favorites_count: (prev.favorites_count || 0) + 1
+        }));
       }
-      const newFavoriteState = !isFavorite;
-      setIsFavorite(newFavoriteState);
-      setRoom(prev => ({
-        ...prev,
-        is_favorited: newFavoriteState,
-        favorites_count: (prev.favorites_count || 0) + (newFavoriteState ? 1 : -1)
-      }));
     } catch (err) {
-      alert(err.message || "خطا در افزودن به علاقه‌مندی‌ها");
+      console.log(err);
+      alert(err.message || "خطا در تغییر وضعیت علاقه‌مندی");
     }
   };
 
