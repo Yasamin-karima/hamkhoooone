@@ -12,9 +12,8 @@ import {
   Users,
   Bath,
   MapPin,
-  RefreshCw,
 } from "lucide-react";
-import { getAdvertisement, favoriteAdvertisement, deleteAdvertisement, requestAdvertisementAsUser } from "../../lib/api";
+import { getAdvertisement, favoriteAdvertisement, deleteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers } from "../../lib/api";
 
 export default function RoomDetails() {
   const navigate = useNavigate();
@@ -26,14 +25,10 @@ export default function RoomDetails() {
   const [error, setError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [deleteMode, setDeleteMode] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [usersMap, setUsersMap] = useState({});
 
   const labels = {
-    flexible: "قابل انعطاف",
-    fixed: "تمدید ثابت",
-    yearly: "سالانه",
-    full_unit: "کل واحد",
-    private_room: "اتاق اختصاصی",
-    shared_room: "اتاق اشتراکی",
     apartment: "آپارتمان",
     villa: "خانه ویلایی",
     dormitory: "خوابگاه",
@@ -51,43 +46,80 @@ export default function RoomDetails() {
     7: "هفت خواب",
   };
 
-  // تبدیل داده‌های API به فرمت RoomDetails
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        const data = await listUsers({ limit: 100 });
+        const map = {};
+        data.results?.forEach(user => {
+          map[user.id] = user;
+        });
+        setUsersMap(map);
+      } catch (err) {
+      }
+    };
+    loadUsers();
+  }, []);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const profile = await getProfile();
+        setCurrentUserId(profile.id);
+      } catch (err) {
+      }
+    };
+    loadProfile();
+  }, []);
+
   const mapApiRoomToDetails = (apiRoom) => {
+    const isMyRoom = currentUserId ? apiRoom.created_by_person === currentUserId : false;
+    const owner = usersMap[apiRoom.created_by_person] || {};
+    
+    let age = 25;
+    if (owner.birth_date) {
+      const birthDate = new Date(owner.birth_date);
+      const today = new Date();
+      age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+    }
+
     return {
       id: apiRoom.id,
-      title: apiRoom.title,
+      title: apiRoom.title || "بدون عنوان",
       roomDescription: apiRoom.description || "",
-      neighborhoodDescription: apiRoom.description || "",
       city: apiRoom.city || "",
       district: apiRoom.district || "",
       mainImage: apiRoom.image || "/images/default-room.jpg",
       galleryImages: apiRoom.gallery_images || [],
       bathrooms: apiRoom.bathroom_count || 0,
       roommates: apiRoom.maximum_occupants || 0,
-      deposit: apiRoom.deposit_amount ? `${Number(apiRoom.deposit_amount).toLocaleString()}` : "نامشخص",
-      rent: apiRoom.monthly_price ? `${Number(apiRoom.monthly_price).toLocaleString()}` : "نامشخص",
-      mapType: apiRoom.map_type || "full_unit",
+      deposit: apiRoom.deposit_amount 
+        ? `${Number(apiRoom.deposit_amount).toLocaleString()}` 
+        : "نامشخص",
+      rent: apiRoom.monthly_price 
+        ? `${Number(apiRoom.monthly_price).toLocaleString()}` 
+        : "نامشخص",
       bedrooms: apiRoom.room_count || 1,
       unitType: apiRoom.property_type || "apartment",
-      fullName: apiRoom.created_by_name || "کاربر ناشناس",
-      gender: apiRoom.gender || "male",
-      age: apiRoom.age || 25,
-      duration: apiRoom.duration || "flexible",
-      profileImage: apiRoom.owner_profile_image || "/images/default-female.png",
-      date: apiRoom.created_at ? new Date(apiRoom.created_at).toLocaleDateString('fa-IR') : "تاریخ نامشخص",
-      createdByMe: apiRoom.created_by_me || false,
+      fullName: owner.name || "کاربر ناشناس",
+      gender: owner.gender || "male",
+      age: age,
+      profileImage: owner.picture || "/images/default-female.png",
+      createdByMe: isMyRoom,
       is_favorited: apiRoom.is_favorited || false,
       favorites_count: apiRoom.favorites_count || 0,
     };
   };
 
-  // بارگذاری جزئیات آگهی
   const loadRoomDetails = async () => {
     try {
       setLoading(true);
       setError(null);
       
-      // اگر room از state آمده بود استفاده کن
       if (location.state?.room) {
         setRoom(location.state.room);
         setIsFavorite(location.state.room.is_favorited || false);
@@ -107,7 +139,6 @@ export default function RoomDetails() {
       setIsFavorite(mappedRoom.is_favorited || false);
       
     } catch (err) {
-      console.error("Error loading room details:", err);
       setError(err.message || "خطا در بارگذاری جزئیات آگهی");
     } finally {
       setLoading(false);
@@ -115,8 +146,10 @@ export default function RoomDetails() {
   };
 
   useEffect(() => {
-    loadRoomDetails();
-  }, [id]);
+    if (currentUserId && Object.keys(usersMap).length > 0) {
+      loadRoomDetails();
+    }
+  }, [id, currentUserId, usersMap]);
 
   const toggleFavorite = async () => {
     if (!room) return;
@@ -131,12 +164,10 @@ export default function RoomDetails() {
         favorites_count: (prev.favorites_count || 0) + (newFavoriteState ? 1 : -1)
       }));
     } catch (err) {
-      console.error("Error toggling favorite:", err);
       alert(err.message || "خطا در افزودن به علاقه‌مندی‌ها");
     }
   };
 
-  // ارسال درخواست چت
   const handleRequestChat = async () => {
     if (!room) return;
     
@@ -144,12 +175,10 @@ export default function RoomDetails() {
       await requestAdvertisementAsUser(room.id);
       alert("درخواست شما با موفقیت ارسال شد");
     } catch (err) {
-      console.error("Error requesting chat:", err);
       alert(err.message || "خطا در ارسال درخواست");
     }
   };
 
-  // حذف آگهی
   const handleDeleteRoom = async () => {
     if (!room) return;
     
@@ -158,12 +187,10 @@ export default function RoomDetails() {
       alert("آگهی با موفقیت حذف شد");
       navigate("/my-rooms");
     } catch (err) {
-      console.error("Error deleting room:", err);
       alert(err.message || "خطا در حذف آگهی");
     }
   };
 
-  // اگر در حال بارگذاری است
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center p-10">
@@ -173,8 +200,7 @@ export default function RoomDetails() {
       </div>
     );
   }
-
-  // اگر خطا داشت
+  
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center p-10">
@@ -191,7 +217,6 @@ export default function RoomDetails() {
     );
   }
 
-  // اگر آگهی پیدا نشد
   if (!room) {
     return (
       <div className="min-h-screen flex items-center justify-center p-10">
@@ -255,7 +280,7 @@ export default function RoomDetails() {
         >
           <img
             src={room.mainImage}
-            alt=""
+            alt={room.title}
             className="
               w-full
               h-64
@@ -266,19 +291,23 @@ export default function RoomDetails() {
           />
 
           <div className="flex overflow-x-auto gap-4 mt-4">
-            {Array.isArray(room.galleryImages) && room.galleryImages.map((img, index) => (
-              <img
-                key={index}
-                src={img}
-                alt=""
-                className="
-                  w-32
-                  h-24
-                  rounded-2xl
-                  object-cover
-                "
-              />
-            ))}
+            {Array.isArray(room.galleryImages) && room.galleryImages.length > 0 ? (
+              room.galleryImages.map((img, index) => (
+                <img
+                  key={index}
+                  src={img}
+                  alt={`تصویر ${index + 1}`}
+                  className="
+                    w-32
+                    h-24
+                    rounded-2xl
+                    object-cover
+                  "
+                />
+              ))
+            ) : (
+              <div className="text-gray-400 text-sm">تصویری موجود نیست</div>
+            )}
           </div>
           
           <div className="mt-8">
@@ -288,22 +317,11 @@ export default function RoomDetails() {
             </p>
             <div className="bg-gray-50 border border-gray-200 rounded-3xl p-5">
               <p className="leading-8 text-gray-600 whitespace-pre-line">
-                {room.roomDescription}
+                {room.roomDescription || "توضیحاتی وارد نشده است"}
               </p>
             </div>
           </div>
 
-          <div className="mt-8">
-            <h3 className="text-2xl">درباره محله</h3>
-            <p className="text-gray-400 text-sm mt-2 mb-4">
-              اطلاعات محیط و محله
-            </p>
-            <div className="bg-gray-50 border border-gray-200 rounded-3xl p-5">
-              <p className="leading-8 text-gray-600 whitespace-pre-line">
-                {room.neighborhoodDescription}
-              </p>
-            </div>
-          </div>
         </div>
 
         <div
@@ -317,69 +335,52 @@ export default function RoomDetails() {
             shadow-sm
           "
         >
-          {isMyRoom ? (
-            <button
-              onClick={() =>
-                navigate("/create-property", {
-                  state: {
-                    editMode: true,
-                    room,
-                  },
-                })
-              }
-              className="
-                w-12 h-12
-                rounded-2xl
-                border border-gray-200
-                flex items-center justify-center
-              "
-            >
-              <Pencil size={20} />
-            </button>
-          ) : (
-            <button
-              onClick={toggleFavorite}
-              className="
-                w-12 h-12
-                rounded-2xl
-                border border-gray-200
-                flex items-center justify-center
-              "
-            >
-              <Heart
-                size={20}
-                fill={isFavorite ? 'red' : 'none'}
-                color={isFavorite ? 'red' : 'currentColor'}
-              />
-            </button>
-          )}
+          <div className="flex justify-end">
+            {isMyRoom ? (
+              <button
+                onClick={() =>
+                  navigate("/create-property", {
+                    state: {
+                      editMode: true,
+                      room,
+                    },
+                  })
+                }
+                className="
+                  w-12 h-12
+                  rounded-2xl
+                  border border-gray-200
+                  flex items-center justify-center
+                  hover:bg-gray-50 transition
+                "
+              >
+                <Pencil size={20} />
+              </button>
+            ) : (
+              <button
+                onClick={toggleFavorite}
+                className="
+                  w-12 h-12
+                  rounded-2xl
+                  border border-gray-200
+                  flex items-center justify-center
+                  hover:bg-gray-50 transition
+                "
+              >
+                <Heart
+                  size={20}
+                  fill={isFavorite ? 'red' : 'none'}
+                  color={isFavorite ? 'red' : 'currentColor'}
+                />
+              </button>
+            )}
+          </div>
 
           <div className="bg-white text-gray-900 rounded-[30px] p-6">
             <div className="p-2">
               <h1 className="text-3xl md:text-4xl text-center mb-6">
                 {room.title}
               </h1>
-
-              {/* map type */}
-              <div className="flex justify-center mb-4">
-                <div
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    bg-blue-50
-                    text-blue-700
-                    px-10
-                    py-3
-                    rounded-2xl
-                    text-sm
-                    font-medium
-                    h-11
-                  "
-                >
-                  {labels[room.mapType] || room.mapType}
-                </div>
-              </div>
               
               <div className="flex justify-center mb-4">
                 <div
@@ -402,7 +403,6 @@ export default function RoomDetails() {
                 </div>
               </div>
 
-              {/* unit + bedrooms */}
               <div className="grid grid-cols-2 gap-3 mb-5">
                 <div
                   className="
@@ -437,7 +437,6 @@ export default function RoomDetails() {
                 </div>
               </div>
 
-              {/* rent */}
               <div className="flex justify-center mb-4">
                 <div
                   className="
@@ -461,7 +460,6 @@ export default function RoomDetails() {
                 </div>
               </div>
 
-              {/* deposit */}
               <div className="flex justify-center mb-4">
                 <div
                   className="
@@ -485,7 +483,6 @@ export default function RoomDetails() {
                 </div>
               </div>
 
-              {/* roommates + bath */}
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div
                   className="
@@ -522,28 +519,6 @@ export default function RoomDetails() {
                 </div>
               </div>
 
-              {/* duration */}
-              <div className="flex justify-center mb-4">
-                <div
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    bg-gray-100
-                    rounded-2xl
-                    px-6
-                    py-3
-                    text-sm
-                    font-medium
-                    h-12
-                  "
-                >
-                  <RefreshCw size={18} />
-                  {labels[room.duration] || room.duration}
-                </div>
-              </div>
-
-              {/* location */}
               <div className="flex justify-center mb-4">
                 <div
                   className="
@@ -579,7 +554,7 @@ export default function RoomDetails() {
             >
               <img
                 src={room.profileImage}
-                alt=""
+                alt={room.fullName}
                 className="
                   w-24
                   h-24
@@ -639,7 +614,6 @@ export default function RoomDetails() {
 
       <div className="bg-white rounded-[40px] shadow-sm overflow-hidden mb-24"></div>
 
-      {/* مودال حذف */}
       {deleteMode && (
         <div
           className="

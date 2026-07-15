@@ -1,9 +1,7 @@
 import { ChevronDown } from "lucide-react";
 
 export default function FeaturesSection({
-  mapType,
   unitType,
-  duration,
   bedrooms,
   setActiveModal,
 
@@ -21,12 +19,6 @@ export default function FeaturesSection({
   
 }) 
 {
-  const mapLabels = {
-  full_unit: "کل واحد",
-  private_room: "اتاق اختصاصی",
-  shared_room: "اتاق اشتراکی",
-};
-
 const unitLabels = {
   apartment: "آپارتمان",
   villa: "خانه ویلایی",
@@ -35,12 +27,6 @@ const unitLabels = {
   shared_apartment: "آپارتمان اشتراکی",
   garden_house: "خانه باغ",
   basement: "زیرزمین",
-};
-
-const durationLabels = {
-  flexible: "تمدید قابل انعطاف",
-  fixed: "تمدید ثابت",
-  yearly: "تمدید سالانه",
 };
 
 const bedroomLabels = {
@@ -63,19 +49,9 @@ const bedroomLabels = {
 
         {[
           {
-            label: mapLabels[mapType] ||"نقشه",
-            isPlaceholder: !mapType,
-            modal: "map",
-          },
-          {
             label: unitLabels[unitType] || "نوع واحد",
             isPlaceholder: !unitType,
             modal: "unit",
-          },
-          {
-            label: durationLabels[duration] || "مدت",
-            isPlaceholder: !duration,
-            modal: "duration",
           },
           {
             label: bedroomLabels[bedrooms] || "تعداد خواب",

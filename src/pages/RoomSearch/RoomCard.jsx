@@ -8,16 +8,6 @@ import {
 
 
 export default function RoomCard({ room }) {
-
-  const durationTypeText = 
-  room.duration === "flexible"
-    ? "تمدید قابل انعطاف"
-    : room.duration === "fixed"
-    ? "تمدید ثابت"
-    : room.duration === "yearly"
-    ? "تمدید سالانه"
-    : room.duration
-
   const unitTypeText =
   room.unitType === "apartment"
     ? "آپارتمان"
@@ -34,15 +24,6 @@ export default function RoomCard({ room }) {
     : room.unitType === "basement"
     ? "زیرزمین"
     : room.unitType;
-
-const mapTypeText =
-  room.mapType === "full_unit"
-    ? "کل واحد"
-    : room.mapType === "private_room"
-    ? "اتاق اختصاصی"
-    : room.mapType === "shared_room"
-    ? "اتاق اشتراکی"
-    : room.mapType;
 
 const bedroomText =
   room.bedrooms === "studio"
@@ -221,19 +202,6 @@ const bedroomText =
               text-xs
             "
           >
-            {mapTypeText}
-          </div>
-
-          <div
-            className="
-              px-4
-              py-2
-              rounded-xl
-              bg-gray-100
-              text-gray-600
-              text-xs
-            "
-          >
             {bedroomText}
           </div>
 
@@ -280,20 +248,6 @@ const bedroomText =
 
             </div>
 
-          </div>
-
-          <div
-            className="
-              bg-yellow-100
-              text-yellow-700
-              px-4
-              py-2
-              rounded-xl
-              text-xs
-              font-medium
-            "
-          >
-            {durationTypeText}
           </div>
 
         </div>

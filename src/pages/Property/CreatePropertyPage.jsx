@@ -19,7 +19,6 @@ export default function CreatePropertyAd() {
 
   const [title, setTitle] = useState(editingRoom?.title || "");
   const [roomDescription, setRoomDescription] = useState(editingRoom?.roomDescription || "");
-  const [neighborhoodDescription, setNeighborhoodDescription] = useState(editingRoom?.neighborhoodDescription || "");
   const [rent, setRent] = useState(editingRoom?.rent || "");
   const [deposit, setDeposit] = useState(editingRoom?.deposit || "");
   const [city, setCity] = useState(editingRoom?.city || "");
@@ -28,9 +27,7 @@ export default function CreatePropertyAd() {
   const [bathroomsCount, setBathroomsCount] = useState(editingRoom?.bathrooms || "");
   const [mainImage, setMainImage] = useState(editingRoom?.mainImage || null);
   const [galleryImages, setGalleryImages] = useState(editingRoom?.galleryImages || []);
-  const [mapType, setMapType] = useState(editingRoom?.mapType || "");
   const [unitType, setUnitType] = useState(editingRoom?.unitType || "");
-  const [duration, setDuration] = useState(editingRoom?.duration || "");
   const [bedrooms, setBedrooms] = useState(editingRoom?.bedrooms || "");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -48,32 +45,41 @@ export default function CreatePropertyAd() {
       reader.onerror = (error) => reject(error);
     });
 
-   return {
-    title: title.trim(),
-    description: roomDescription.trim(),
-    city: city.trim(),
-    district: district.trim(),
-    address: `${city.trim()} - ${district.trim()}`,
-    area_m2: 50,
-    room_count: parseInt(bedrooms) || 1,
-    bathroom_count: parseInt(bathroomsCount) || 1,
-    monthly_price: String(cleanNumber(rent)), 
-    deposit_amount: String(cleanNumber(deposit)),
-    listing_type: "roommate",
-    property_type: unitType || "apartment",
-    available_from: new Date().toISOString(),
-    expiration_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    minimum_stay_months: 1,
-    maximum_occupants: parseInt(roommatesCount) || 1,
-    status: "published",
-    map_type: mapType || "full_unit",
-    duration: duration || "flexible",
-    gender: "female",
-    age: 30, 
-    image: mainImageBase64,
-    gallery_images: galleryImagesBase64,
-  };
+  const prepareApiData = () => {
+    const cleanNumber = (value) => {
+      if (!value) return 0;
+      return parseFloat(String(value).replace(/[^\d.]/g, ''));
+    };
 
+    return {
+      title: title.trim(),
+      description: roomDescription.trim(),
+      property_type: unitType || "apartment",
+      city: city.trim(),
+      district: district.trim(),
+      address: `${city.trim()} - ${district.trim()}`,
+      area_m2: 50,
+      room_count: parseInt(bedrooms) || 1,
+      monthly_price: String(cleanNumber(rent)),
+      available_from: new Date().toISOString(),
+      expiration_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      listing_type: "roommate",
+      bathroom_count: parseInt(bathroomsCount) || 1,
+      deposit_amount: String(cleanNumber(deposit)),
+      maximum_occupants: parseInt(roommatesCount) || 1,
+      postal_code: "",
+      latitude: "",
+      longitude: "",
+      floor_number: null,
+      total_floors: null,
+      construction_year: null,
+      minimum_stay_months: 1,
+      preferred_gender: "",
+      preferred_min_age: null,
+      preferred_max_age: null,
+      status: "published",
+    };
+  };
 
   const handleSubmit = async () => {
     setErrorMessage("");
@@ -94,11 +100,6 @@ export default function CreatePropertyAd() {
       return setErrorMessage("توضیحات اتاق الزامی است");
     }
 
-    if (!neighborhoodDescription.trim()) {
-      setLoading(false);
-      return setErrorMessage("توضیحات محله الزامی است");
-    }
-
     if (!rent) {
       setLoading(false);
       return setErrorMessage("اجاره ماهیانه را وارد کنید");
@@ -109,19 +110,9 @@ export default function CreatePropertyAd() {
       return setErrorMessage("مبلغ ودیعه را وارد کنید");
     }
 
-    if (!mapType) {
-      setLoading(false);
-      return setErrorMessage("نوع نقشه را انتخاب کنید");
-    }
-
     if (!unitType) {
       setLoading(false);
       return setErrorMessage("نوع واحد را انتخاب کنید");
-    }
-
-    if (!duration) {
-      setLoading(false);
-      return setErrorMessage("مدت اقامت را انتخاب کنید");
     }
 
     if (!bedrooms) {
@@ -165,7 +156,7 @@ export default function CreatePropertyAd() {
         )
       );
 
-      const apiData = prepareApiData(mainImageBase64, galleryImagesBase64);
+      const apiData = prepareApiData();
 
       let response;
       
@@ -179,6 +170,7 @@ export default function CreatePropertyAd() {
       navigate("/my-rooms");
 
     } catch (error) {
+      
       if (error.response) {
         const status = error.response.status;
         const data = error.response.data;
@@ -190,7 +182,7 @@ export default function CreatePropertyAd() {
           }
           setErrorMessage(errorMessages.join(" | "));
         } else if (status === 401) {
-          setErrorMessage("احراز هویت ناموفق");
+          setErrorMessage("احراز هویت ناموفق. لطفاً دوباره وارد شوید");
         } else {
           setErrorMessage(data?.detail || "خطا در ثبت آگهی");
         }
@@ -202,13 +194,6 @@ export default function CreatePropertyAd() {
     }
   };
 
-  const mapOptions = [
-    { value: "", label: "نقشه" },
-    { value: "full_unit", label: "کل واحد" },
-    { value: "private_room", label: "اتاق اختصاصی" },
-    { value: "shared_room", label: "اتاق اشتراکی" },
-  ];
-
   const unitOptions = [
     { value: "", label: "نوع واحد" },
     { value: "apartment", label: "آپارتمان" },
@@ -218,13 +203,6 @@ export default function CreatePropertyAd() {
     { value: "shared_apartment", label: "آپارتمان اشتراکی" },
     { value: "garden_house", label: "خانه باغ" },
     { value: "basement", label: "زیرزمین" },
-  ];
-
-  const durationOptions = [
-    { value: "", label: "مدت" },
-    { value: "flexible", label: "قابل انعطاف" },
-    { value: "fixed", label: "ثابت" },
-    { value: "yearly", label: "سالانه" },
   ];
 
   const bedroomOptions = [
@@ -250,8 +228,6 @@ export default function CreatePropertyAd() {
             setTitle={setTitle}
             roomDescription={roomDescription}
             setRoomDescription={setRoomDescription}
-            neighborhoodDescription={neighborhoodDescription}
-            setNeighborhoodDescription={setNeighborhoodDescription}
             rent={rent}
             setRent={setRent}
             deposit={deposit}
@@ -259,9 +235,7 @@ export default function CreatePropertyAd() {
           />
 
           <FeaturesSection
-            mapType={mapType}
             unitType={unitType}
-            duration={duration}
             bedrooms={bedrooms}
             setActiveModal={setActiveModal}
             city={city}
@@ -300,27 +274,17 @@ export default function CreatePropertyAd() {
             activeModal={activeModal}
             setActiveModal={setActiveModal}
             options={
-              activeModal === "map"
-                ? mapOptions
-                : activeModal === "unit"
+              activeModal === "unit"
                 ? unitOptions
-                : activeModal === "duration"
-                ? durationOptions
                 : bedroomOptions
             }
             value={
-              activeModal === "map"
-                ? mapType
-                : activeModal === "unit"
+              activeModal === "unit"
                 ? unitType
-                : activeModal === "duration"
-                ? duration
                 : bedrooms
             }
             onSelect={(item) => {
-              if (activeModal === "map") setMapType(item);
               if (activeModal === "unit") setUnitType(item);
-              if (activeModal === "duration") setDuration(item);
               if (activeModal === "bedrooms") setBedrooms(item);
               setActiveModal(null);
             }}

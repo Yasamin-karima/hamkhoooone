@@ -238,7 +238,9 @@ export function patchUserVector(id, data) {
 
 
 export function listAdvertisements(params = {}) {
-  return request(`/api/advertisement/list/`)
+  const queryString = new URLSearchParams(params).toString();
+  const path = `/api/advertisement/list/${queryString ? `?${queryString}` : ''}`;
+  return request(path);
 }
 
 export function getAdvertisement(id) {
@@ -306,4 +308,10 @@ export function requestAdvertisementAsGroup(advertisementId, groupId) {
       group: groupId 
     }),
   });
+}
+
+export function listMyAdvertisements(params = {}) {
+  const queryString = new URLSearchParams(params).toString();
+  const path = `/api/advertisement/list-mine/${queryString ? `?${queryString}` : ''}`;
+  return request(path);
 }

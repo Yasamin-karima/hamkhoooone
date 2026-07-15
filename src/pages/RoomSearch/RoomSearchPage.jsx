@@ -3,7 +3,7 @@ import SearchFilters from "./SearchFilters";
 import BottomNav from "../BottomNav";
 import RoomCard from "./RoomCard";
 import AdvancedFilterModal from "./AdvancedFilterModal";
-import { listAdvertisements, favoriteAdvertisement, requestAdvertisementAsUser } from "../../lib/api";
+import { listAdvertisements, getAdvertisement, favoriteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers } from "../../lib/api";
 
 export default function RoomSearchPage() {
   const [gender, setGender] = useState(null);
@@ -11,13 +11,10 @@ export default function RoomSearchPage() {
   const [advancedModal, setAdvancedModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [usersMap, setUsersMap] = useState({});
   
   const [advertisements, setAdvertisements] = useState([]);
-  const [pagination, setPagination] = useState({
-    count: 0,
-    next: null,
-    previous: null,
-  });
   
   const [filters, setFilters] = useState({
     limit: 20,
@@ -33,7 +30,6 @@ export default function RoomSearchPage() {
     maxRent: "",
     maxDeposit: "",
     minBedrooms: "",
-    mapType: "",
     unitType: "",
   });
   
@@ -41,7 +37,6 @@ export default function RoomSearchPage() {
     maxRent: "",
     maxDeposit: "",
     minBedrooms: "",
-    mapType: "",
     unitType: "",
   });
 
@@ -56,6 +51,32 @@ export default function RoomSearchPage() {
     7: 7,
   };
 
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        const data = await listUsers({ limit: 100 });
+        const map = {};
+        data.results?.forEach(user => {
+          map[user.id] = user;
+        });
+        setUsersMap(map);
+      } catch (err) {
+      }
+    };
+    loadUsers();
+  }, []);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const profile = await getProfile();
+        setCurrentUserId(profile.id);
+      } catch (err) {
+      }
+    };
+    loadProfile();
+  }, []);
+
   const getNumber = (value) => {
     if (!value) return 0;
     return Number(
@@ -66,31 +87,45 @@ export default function RoomSearchPage() {
   };
 
   const mapApiRoomToCard = (apiRoom) => {
+    const isMyRoom = currentUserId ? apiRoom.created_by_person === currentUserId : false;
+    const owner = usersMap[apiRoom.created_by_person] || {};
+    
+    let age = 25;
+    if (owner.birth_date) {
+      const birthDate = new Date(owner.birth_date);
+      const today = new Date();
+      age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+    }
+
     return {
       id: apiRoom.id,
-      title: apiRoom.title,
-      roomDescription: apiRoom.description,
-      neighborhoodDescription: apiRoom.description,
-      city: apiRoom.city,
-      district: apiRoom.district,
-      mainImage: apiRoom.image ,
+      title: apiRoom.title || "بدون عنوان",
+      roomDescription: apiRoom.description || "",
+      city: apiRoom.city || "",
+      district: apiRoom.district || "",
+      mainImage: apiRoom.image || "/images/default-room.jpg",
       galleryImages: apiRoom.gallery_images || [],
-      bathrooms: apiRoom.bathroom_count ,
-      roommates: apiRoom.maximum_occupants ,
-      deposit: apiRoom.deposit_amount ,
-      rent: apiRoom.monthly_price,
-      mapType: apiRoom.map_type,
-      bedrooms: apiRoom.room_count,
-      unitType: apiRoom.property_type,
-      fullName: apiRoom.created_by_name,
-      gender: apiRoom.gender,
-      age: apiRoom.age ,
-      duration: apiRoom.duration ,
-      profileImage: apiRoom.owner_profile_image || "/images/default-female.png",
-      date: apiRoom.created_at ? new Date(apiRoom.created_at).toLocaleDateString('fa-IR') : "تاریخ نامشخص",
-      createdByMe: apiRoom.created_by_me ,
-      is_favorited: apiRoom.is_favorited ,
-      favorites_count: apiRoom.favorites_count,
+      bathrooms: apiRoom.bathroom_count || 0,
+      roommates: apiRoom.maximum_occupants || 0,
+      deposit: apiRoom.deposit_amount 
+        ? `${Number(apiRoom.deposit_amount).toLocaleString()}` 
+        : "نامشخص",
+      rent: apiRoom.monthly_price 
+        ? `${Number(apiRoom.monthly_price).toLocaleString()}` 
+        : "نامشخص",
+      bedrooms: apiRoom.room_count || 1,
+      unitType: apiRoom.property_type || "apartment",
+      fullName: owner.name || apiRoom.created_by_name || "کاربر ناشناس",
+      gender: owner.gender || apiRoom.gender || "male",
+      age: age || apiRoom.age || 25,
+      profileImage: owner.picture || apiRoom.owner_profile_image || "/images/default-female.png",
+      createdByMe: isMyRoom,
+      is_favorited: apiRoom.is_favorited || false,
+      favorites_count: apiRoom.favorites_count || 0,
     };
   };
 
@@ -115,16 +150,39 @@ export default function RoomSearchPage() {
       if (advancedFilters.minBedrooms) {
         params.min_room_count = advancedFilters.minBedrooms;
       }
-      if (advancedFilters.mapType) {
-        params.map_type = advancedFilters.mapType;
-      }
       if (advancedFilters.unitType) {
         params.unit_type = advancedFilters.unitType;
       }
-      
+
       const data = await listAdvertisements(params);
       
-      const mappedRooms = (data.results || []).map(mapApiRoomToCard);
+      const fullAdvertisements = await Promise.all(
+        (data.results || []).map(async (ad) => {
+          try {
+            const fullAd = await getAdvertisement(ad.id);
+            return fullAd;
+          } catch (err) {
+  
+            return {
+              ...ad,
+              description: ad.description || "",
+              deposit_amount: ad.deposit_amount || "0",
+              bathroom_count: ad.bathroom_count || 0,
+              maximum_occupants: ad.maximum_occupants || 0,
+              image: ad.image || "/images/default-room.jpg",
+              gallery_images: ad.gallery_images || [],
+              created_by_person: ad.created_by_person || null,
+              created_by_name: ad.created_by_name || "کاربر ناشناس",
+              gender: ad.gender || "male",
+              age: ad.age || 25,
+              owner_profile_image: ad.owner_profile_image || "public/images/default-female.png",
+            };
+          }
+        })
+      );
+      
+      const mappedRooms = fullAdvertisements.map(mapApiRoomToCard);
+      const myRoomsCount = mappedRooms.filter(room => room.createdByMe).length;
       
       setAdvertisements(mappedRooms);
       setPagination({
@@ -134,16 +192,17 @@ export default function RoomSearchPage() {
       });
       
     } catch (err) {
-      console.error("Error loading advertisements:", err);
       setError(err.message || "خطا در بارگذاری آگهی‌ها");
     } finally {
       setLoading(false);
     }
-  }, [filters, advancedFilters]);
+  }, [filters, advancedFilters, currentUserId, usersMap]);
 
   useEffect(() => {
-    loadAdvertisements();
-  }, [loadAdvertisements]);
+    if (currentUserId && Object.keys(usersMap).length > 0) {
+      loadAdvertisements();
+    }
+  }, [loadAdvertisements, currentUserId, usersMap]);
 
   const getFilteredByGender = () => {
     if (!gender) return advertisements;
@@ -154,17 +213,13 @@ export default function RoomSearchPage() {
     if (!activeSort) return rooms;
     
     const sorted = [...rooms];
-    const durationOrder = { flexible: 1, yearly: 2, fixed: 3 };
-    
+  
     switch (activeSort) {
       case "deposit":
         sorted.sort((a, b) => getNumber(a.deposit) - getNumber(b.deposit));
         break;
       case "rent":
         sorted.sort((a, b) => getNumber(a.rent) - getNumber(b.rent));
-        break;
-      case "duration":
-        sorted.sort((a, b) => durationOrder[a.duration] - durationOrder[b.duration]);
         break;
       case "latest":
         sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -193,7 +248,6 @@ export default function RoomSearchPage() {
         )
       );
     } catch (err) {
-      console.error("Error toggling favorite:", err);
       alert(err.message || "خطا در افزودن به علاقه‌مندی‌ها");
     }
   };
@@ -203,7 +257,6 @@ export default function RoomSearchPage() {
       await requestAdvertisementAsUser(adId);
       alert("درخواست شما با موفقیت ارسال شد");
     } catch (err) {
-      console.error("Error requesting room:", err);
       alert(err.message || "خطا در ارسال درخواست");
     }
   };
@@ -217,7 +270,6 @@ export default function RoomSearchPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
       <div className="max-w-7xl mx-auto p-4 pb-32">
-
         <div className="mb-6">
           <div className="hidden md:flex items-center justify-between">
             <h1 className="text-2xl font-bold">جستجوی اتاق</h1>
@@ -257,7 +309,7 @@ export default function RoomSearchPage() {
           </div>
         ) : finalRooms.length === 0 ? (
           <div className="mt-5 bg-white rounded-3xl p-10 text-center text-gray-500">
-            آگهی‌ای  پیدا نشد
+            آگهی‌ای پیدا نشد
           </div>
         ) : (
           <>
@@ -269,28 +321,6 @@ export default function RoomSearchPage() {
                 />
               ))}
             </div>
-
-            {pagination.count > 0 && (
-              <div className="flex justify-center gap-2 mt-6">
-                <button
-                  onClick={() => handlePageChange(filters.offset - filters.limit)}
-                  disabled={!pagination.previous}
-                  className="px-4 py-2 bg-gray-200 rounded-xl disabled:opacity-50"
-                >
-                  قبلی
-                </button>
-                <span className="px-4 py-2">
-                  {Math.floor(filters.offset / filters.limit) + 1} / {Math.ceil(pagination.count / filters.limit)}
-                </span>
-                <button
-                  onClick={() => handlePageChange(filters.offset + filters.limit)}
-                  disabled={!pagination.next}
-                  className="px-4 py-2 bg-gray-200 rounded-xl disabled:opacity-50"
-                >
-                  بعدی
-                </button>
-              </div>
-            )}
           </>
         )}
       </div>

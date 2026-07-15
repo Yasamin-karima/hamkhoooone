@@ -7,16 +7,6 @@ export default function SelectionModal({
 }) {
 
   const labels = {
-  // duration
-   flexible: "تمدید قابل انعطاف",
-   fixed: "تمدید ثابت",
-   yearly: "تمدید سالانه",
-
-  // map
-   full_unit: "کل واحد",
-   private_room: "اتاق اختصاصی",
-   shared_room: "اتاق اشتراکی",
-
   // unitType
    apartment: "آپارتمان",
    villa: "خانه ویلایی",
