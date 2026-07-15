@@ -1,12 +1,8 @@
 export default function AdDetailsSection({
   title,
   setTitle,
-  readyDate,
-  setReadyDate,
   roomDescription,
   setRoomDescription,
-  neighborhoodDescription,
-  setNeighborhoodDescription,
   rent,
   setRent,
   deposit,
@@ -37,14 +33,6 @@ export default function AdDetailsSection({
             placeholder="عنوان آگهی (فارسی)"
             className={inputClass}
           />
-
-          <input
-            type="text"
-            value={readyDate}
-            onChange={(e) => setReadyDate(e.target.value)}
-            placeholder="تاریخ تخلیه / آمادگی"
-            className={inputClass}
-          />
         </div>
       </div>
 
@@ -55,22 +43,6 @@ export default function AdDetailsSection({
          onChange={(e) =>setRoomDescription(e.target.value)}
          className={textareaClass}
          placeholder="درباره اتاق"
-        />
-
-        <p className="text-red-400 text-sm text-center mt-4">
-          درج شماره تماس یا آیدی شبکه‌های اجتماعی ممنوع است.
-        </p>
-
-      </div>
-
-      <div className="px-6 py-6">
-
-       <textarea
-         rows={7}
-         value={neighborhoodDescription}
-         onChange={(e) =>setNeighborhoodDescription(e.target.value)}
-         className={textareaClass}
-         placeholder="درباره محله"
         />
 
         <p className="text-red-400 text-sm text-center mt-4">

@@ -10,7 +10,6 @@ export default function Login() {
   const [message, setMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
   const handleLogin = async (event) => {
     event.preventDefault();
     setMessage("");
@@ -112,7 +111,7 @@ export default function Login() {
           {isLoading ? "در حال ورود..." : "ورود به حساب"}
         </button>
 
-        <div className="text-center mt-8">
+        <div className="text-center mt-8 flex flex-col items-center gap-2">
           <span className="text-gray-500">
             هنوز عضو نشده‌اید؟
           </span>

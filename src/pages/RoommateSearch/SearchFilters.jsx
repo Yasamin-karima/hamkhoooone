@@ -1,23 +1,23 @@
-// src/pages/RoommateSearch/SearchFilters.jsx
 import { useState } from "react";
 import {
   FunnelIcon,
-  CalendarDaysIcon,
   CurrencyDollarIcon,
   XMarkIcon,
   ArrowUpIcon,
   ArrowDownIcon,
 } from "@heroicons/react/24/outline";
-import { FaMale, FaFemale,FaHome } from "react-icons/fa";
+import { FaMale, FaFemale } from "react-icons/fa";
 
-export default function SearchFilters({ filters, setFilters, onClear }) {
+export default function SearchFilters({ filters = {}, setFilters, onClear }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [tempFilters, setTempFilters] = useState({});
 
   const openAdvanced = () => {
     setTempFilters({
-      budgetMin: filters.budgetMin || "",
-      budgetMax: filters.budgetMax || "",
+      rentMin: filters.rentMin || "",
+      rentMax: filters.rentMax || "",
+      depositMin: filters.depositMin || "",
+      depositMax: filters.depositMax || "",
       ageMin: filters.ageMin || "",
       ageMax: filters.ageMax || "",
     });
@@ -27,8 +27,10 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
   const applyAdvanced = () => {
     setFilters({
       ...filters,
-      budgetMin: tempFilters.budgetMin,
-      budgetMax: tempFilters.budgetMax,
+      rentMin: tempFilters.rentMin,
+      rentMax: tempFilters.rentMax,
+      depositMin: tempFilters.depositMin,
+      depositMax: tempFilters.depositMax,
       ageMin: tempFilters.ageMin,
       ageMax: tempFilters.ageMax,
     });
@@ -39,13 +41,6 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
     setFilters({
       ...filters,
       gender: filters.gender === gender ? "" : gender,
-    });
-  };
-
-  const handleHouseChange = () => {
-    setFilters({
-      ...filters,
-      houseType: filters.houseType === "owner" ? "" : "owner",
     });
   };
 
@@ -61,32 +56,23 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
     setFilters({
       ...filters,
       sortByRent: newOrder,
-      sortByBudget: "",
+      sortByDeposit: "",
     });
   };
 
-  const handleSortByBudget = () => {
+  const handleSortByDeposit = () => {
     let newOrder = "asc";
-    if (filters.sortByBudget === "asc") {
+    if (filters.sortByDeposit === "asc") {
       newOrder = "desc";
-    } else if (filters.sortByBudget === "desc") {
+    } else if (filters.sortByDeposit === "desc") {
       newOrder = "";
     } else {
       newOrder = "asc";
     }
     setFilters({
       ...filters,
-      sortByBudget: newOrder,
+      sortByDeposit: newOrder,
       sortByRent: "",
-    });
-  };
-
-  const handleNewest = () => {
-    setFilters({
-      ...filters,
-      newest: !filters.newest,
-      sortByRent: "",
-      sortByBudget: "",
     });
   };
 
@@ -131,30 +117,6 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
 
         <div dir="rtl" className="flex gap-3 overflow-x-auto scrollbar-hide pb-1">
           <button
-            onClick={handleHouseChange}
-            className={`shrink-0 h-11 px-5 rounded-full border flex items-center gap-2 text-sm transition-all whitespace-nowrap ${
-              filters.houseType === "owner"
-                ? "bg-blue-600 border-blue-600 text-white"
-                : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-            }`}
-          >
-            <FaHome size={14} />
-            خانه
-          </button>
-
-          <button
-            onClick={handleNewest}
-            className={`shrink-0 h-11 px-5 rounded-full border flex items-center gap-2 text-sm transition-all whitespace-nowrap ${
-              filters.newest
-                ? "bg-blue-600 border-blue-600 text-white"
-                : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-            }`}
-          >
-            <span className="text-lg">↗</span>
-            تازه‌ترین
-          </button>
-
-          <button
             onClick={handleSortByRent}
             className={`shrink-0 h-11 px-5 rounded-full border flex items-center gap-2 text-sm transition-all whitespace-nowrap ${
               filters.sortByRent
@@ -163,34 +125,46 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
             }`}
           >
             <CurrencyDollarIcon className="w-4 h-4" />
-            ماهانه
+            اجاره
             {filters.sortByRent === "asc" && <ArrowUpIcon className="w-3 h-3" />}
             {filters.sortByRent === "desc" && <ArrowDownIcon className="w-3 h-3" />}
           </button>
 
           <button
-            onClick={handleSortByBudget}
+            onClick={handleSortByDeposit}
             className={`shrink-0 h-11 px-5 rounded-full border flex items-center gap-2 text-sm transition-all whitespace-nowrap ${
-              filters.sortByBudget
+              filters.sortByDeposit
                 ? "bg-blue-600 border-blue-600 text-white"
                 : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
             }`}
           >
             <CurrencyDollarIcon className="w-4 h-4" />
-            بودجه
-            {filters.sortByBudget === "asc" && <ArrowUpIcon className="w-3 h-3" />}
-            {filters.sortByBudget === "desc" && <ArrowDownIcon className="w-3 h-3" />}
+            رهن
+            {filters.sortByDeposit === "asc" && <ArrowUpIcon className="w-3 h-3" />}
+            {filters.sortByDeposit === "desc" && <ArrowDownIcon className="w-3 h-3" />}
           </button>
         </div>
 
-        {(filters.budgetMin || filters.budgetMax || filters.ageMin || filters.ageMax || filters.gender || filters.houseType) && (
+        {(filters.rentMin || filters.rentMax || filters.depositMin || filters.depositMax || filters.ageMin || filters.ageMax || filters.gender) && (
           <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100">
-            {(filters.budgetMin || filters.budgetMax) && (
+            {(filters.rentMin || filters.rentMax) && (
               <span className="bg-gray-100 px-3 py-1 rounded-full text-xs flex items-center gap-1">
-                بودجه: {filters.budgetMin ? parseInt(filters.budgetMin).toLocaleString("fa-IR") : "۰"} تا{" "}
-                {filters.budgetMax ? parseInt(filters.budgetMax).toLocaleString("fa-IR") : "هر مقدار"} تومان
+                اجاره: {filters.rentMin ? parseInt(filters.rentMin).toLocaleString("fa-IR") : "۰"} تا{" "}
+                {filters.rentMax ? parseInt(filters.rentMax).toLocaleString("fa-IR") : "هر مقدار"} تومان
                 <button
-                  onClick={() => setFilters({ ...filters, budgetMin: "", budgetMax: "" })}
+                  onClick={() => setFilters({ ...filters, rentMin: "", rentMax: "" })}
+                  className="hover:text-red-500"
+                >
+                  <XMarkIcon className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {(filters.depositMin || filters.depositMax) && (
+              <span className="bg-gray-100 px-3 py-1 rounded-full text-xs flex items-center gap-1">
+                رهن: {filters.depositMin ? parseInt(filters.depositMin).toLocaleString("fa-IR") : "۰"} تا{" "}
+                {filters.depositMax ? parseInt(filters.depositMax).toLocaleString("fa-IR") : "هر مقدار"} تومان
+                <button
+                  onClick={() => setFilters({ ...filters, depositMin: "", depositMax: "" })}
                   className="hover:text-red-500"
                 >
                   <XMarkIcon className="w-3 h-3" />
@@ -213,18 +187,6 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
                 {filters.gender === "female" ? "خانم" : "آقا"}
                 <button
                   onClick={() => setFilters({ ...filters, gender: "" })}
-                  className="hover:text-red-500"
-                >
-                  <XMarkIcon className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-            {filters.houseType === "owner" && (
-              <span className="bg-gray-100 px-3 py-1 rounded-full text-xs flex items-center gap-1">
-                <FaHome size={14} />
-                خانه دار
-                <button
-                  onClick={() => setFilters({ ...filters, houseType: "" })}
                   className="hover:text-red-500"
                 >
                   <XMarkIcon className="w-3 h-3" />
@@ -254,28 +216,58 @@ export default function SearchFilters({ filters, setFilters, onClear }) {
             <div className="space-y-6">
               <div>
                 <label className="block text-base font-medium mb-3">
-                  محدوده بودجه (تومان)
+                  محدوده اجاره (تومان)
                 </label>
                 <div className="flex gap-3">
                   <div className="flex-1">
                     <input
                       type="number"
-                      value={tempFilters.budgetMin}
+                      value={tempFilters.rentMin}
                       onChange={(e) =>
-                        setTempFilters({ ...tempFilters, budgetMin: e.target.value })
+                        setTempFilters({ ...tempFilters, rentMin: e.target.value })
                       }
-                      placeholder="حداقل بودجه"
+                      placeholder="حداقل اجاره"
                       className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
                     />
                   </div>
                   <div className="flex-1">
                     <input
                       type="number"
-                      value={tempFilters.budgetMax}
+                      value={tempFilters.rentMax}
                       onChange={(e) =>
-                        setTempFilters({ ...tempFilters, budgetMax: e.target.value })
+                        setTempFilters({ ...tempFilters, rentMax: e.target.value })
                       }
-                      placeholder="حداکثر بودجه"
+                      placeholder="حداکثر اجاره"
+                      className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-base font-medium mb-3">
+                  محدوده رهن (تومان)
+                </label>
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <input
+                      type="number"
+                      value={tempFilters.depositMin}
+                      onChange={(e) =>
+                        setTempFilters({ ...tempFilters, depositMin: e.target.value })
+                      }
+                      placeholder="حداقل رهن"
+                      className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      type="number"
+                      value={tempFilters.depositMax}
+                      onChange={(e) =>
+                        setTempFilters({ ...tempFilters, depositMax: e.target.value })
+                      }
+                      placeholder="حداکثر رهن"
                       className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base"
                     />
                   </div>

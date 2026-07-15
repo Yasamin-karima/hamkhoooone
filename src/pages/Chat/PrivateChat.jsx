@@ -2,6 +2,13 @@ import React, { useState } from "react";
 import { ArrowRight, MoreHorizontal, Send, Trash2, X, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
+const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
+
+function getDefaultImage(gender) {
+  return gender === "female" ? DEFAULT_FEMALE_IMAGE : DEFAULT_MALE_IMAGE;
+}
+
 export default function PrivateChat({ chat, messages: initialMessages, pendingRequests, onBack, onAccept, onReject, onDeleteChat }) {
     const navigate = useNavigate();
     const [messageText, setMessageText] = useState("");
@@ -22,6 +29,13 @@ export default function PrivateChat({ chat, messages: initialMessages, pendingRe
     setShowMenu(false);
     };
 
+    const handleDelete = () => {
+      setShowMenu(false);
+      onDeleteChat(chat.id);
+    };
+
+    const profileImage = chat.profileImage || getDefaultImage(chat.gender);
+
     return (
     <div className="flex flex-col h-full w-full bg-[#F0F2F8] md:pt-17">
         <div className="bg-white px-4 py-4 flex items-center justify-between shadow-sm border-b border-gray-100 shrink-0">
@@ -38,10 +52,9 @@ export default function PrivateChat({ chat, messages: initialMessages, pendingRe
                     className="flex items-center gap-3 cursor-pointer"
                     onClick={() => navigate(`/roommate-search/${chat.id}`)}
                 >
-                    <img src={chat.profileImage || (chat.gender === "female" ? "/images/default-female.png" : "/images/default-male.png")} alt="" className="w-10 h-10 rounded-full object-cover"/>
+                    <img src={profileImage} alt="" className="w-10 h-10 rounded-full object-cover"/>
                     <div>
                         <h3 className="font-bold text-gray-800">{chat.fullName}</h3>
-                        <p className="text-xs text-green-500">آنلاین</p>
                     </div>
                 </div>
             </div>
@@ -57,18 +70,7 @@ export default function PrivateChat({ chat, messages: initialMessages, pendingRe
                 {showMenu && (
                     <div className="absolute left-0 top-12 w-48 bg-white rounded-2xl shadow-lg p-2 border border-gray-100 z-20">
                         <button
-                            onClick={handleClearHistory}
-                            className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700"
-                        >
-                            <Trash2 size={16} />
-                            پاک کردن تاریخچه
-                        </button>
-
-                        <button
-                            onClick={() => {
-                                onDeleteChat(chat.id);
-                                setShowMenu(false);
-                            }}
+                            onClick={handleDelete}
                             className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-red-500"
                         >
                             <X size={16} />

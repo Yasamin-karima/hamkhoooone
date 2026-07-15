@@ -1,219 +1,294 @@
-import { useEffect, useState } from "react";
-
+import { useEffect, useState , useCallback} from "react";
+import { useNavigate } from "react-router-dom";
 import SearchFilters from "../../RoomSearch/SearchFilters";
 import AdvancedFilterModal from "../../RoomSearch/AdvancedFilterModal";
 import RoomCard from "../../RoomSearch/RoomCard";
 import BottomNav from "../../BottomNav";
+import { listAdvertisements, getAdvertisement, favoriteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers } from "../../../lib/api";
 
-
-export default function FavoritePage() {
-  const [gender, setGender] = useState(null);
+export default function MyRoomsPage() {
+ const [gender, setGender] = useState(null);
   const [activeSort, setActiveSort] = useState(null);
-
   const [advancedModal, setAdvancedModal] = useState(false);
-
-  const [advancedFilters, setAdvancedFilters] =
-  useState({
-    maxRent: "",
-    maxDeposit: "",
-    minBedrooms: "",
-    mapType: "",
-    unitType: "",
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [usersMap, setUsersMap] = useState({});
+  
+  const [advertisements, setAdvertisements] = useState([]);
+  
+  const [filters, setFilters] = useState({
+    limit: 20,
+    offset: 0,
+    city: "",
+    listing_type: "",
+    property_type: "",
+    min_price: "",
+    max_price: "",
   });
 
-  const [draftFilters, setDraftFilters] =
-  useState({
+  const [advancedFilters, setAdvancedFilters] = useState({
     maxRent: "",
     maxDeposit: "",
     minBedrooms: "",
-    mapType: "",
+    unitType: "",
+  });
+  
+  const [draftFilters, setDraftFilters] = useState({
+    maxRent: "",
+    maxDeposit: "",
+    minBedrooms: "",
     unitType: "",
   });
 
   const bedroomValue = {
-  studio: 0,
-  1: 1,
-  2: 2,
-  3: 3,
-  4: 4,
-  5: 5,
-  6: 6,
-  7: 7,
-};
-
-  
- const [rooms, setRooms] = useState([]);
-
-useEffect(() => {
-  const myRooms =
-    JSON.parse(
-      localStorage.getItem("myRooms")
-    ) || [];
-
-  setRooms(myRooms);
-}, []);
-  const getNumber = (value) =>
-    Number(
-      value
-        .replace(/[۰-۹]/g, (d) =>
-          "۰۱۲۳۴۵۶۷۸۹".indexOf(d)
-        )
-        .replace(/[^\d]/g, "")
-    );
-
-  const durationOrder = {
-    flexible: 1,
-    yearly: 2,
-    fixed: 3,
+    studio: 0,
+    1: 1,
+    2: 2,
+    3: 3,
+    4: 4,
+    5: 5,
+    6: 6,
+    7: 7,
   };
 
-  let filteredRooms = [...rooms];
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        const data = await listUsers({ limit: 100 });
+        const map = {};
+        data.results?.forEach(user => {
+          map[user.id] = user;
+        });
+        setUsersMap(map);
+      } catch (err) {
+      }
+    };
+    loadUsers();
+  }, []);
 
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const profile = await getProfile();
+        setCurrentUserId(profile.id);
+      } catch (err) {
+      }
+    };
+    loadProfile();
+  }, []);
+
+  const getNumber = (value) => {
+    if (!value) return 0;
+    return Number(
+      String(value)
+        .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+        .replace(/[^\d]/g, "")
+    );
+  };
+
+  const mapApiRoomToCard = (apiRoom) => {
+    const isMyRoom = currentUserId ? apiRoom.created_by_person === currentUserId : false;
+    const owner = usersMap[apiRoom.created_by_person] || {};
+    
+    let age = 25;
+    if (owner.birth_date) {
+      const birthDate = new Date(owner.birth_date);
+      const today = new Date();
+      age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+    }
+
+    return {
+      id: apiRoom.id,
+      title: apiRoom.title || "بدون عنوان",
+      roomDescription: apiRoom.description || "",
+      city: apiRoom.city || "",
+      district: apiRoom.district || "",
+      mainImage: apiRoom.image || "/images/room1.jpg",
+      galleryImages: apiRoom.gallery_images || [],
+      bathrooms: apiRoom.bathroom_count || 0,
+      roommates: apiRoom.maximum_occupants || 0,
+      deposit: apiRoom.deposit_amount 
+        ? `${Number(apiRoom.deposit_amount).toLocaleString()}` 
+        : "نامشخص",
+      rent: apiRoom.monthly_price 
+        ? `${Number(apiRoom.monthly_price).toLocaleString()}` 
+        : "نامشخص",
+      bedrooms: apiRoom.room_count || 1,
+      unitType: apiRoom.property_type || "apartment",
+      fullName: owner.name || apiRoom.created_by_name || "کاربر ناشناس",
+      gender: owner.gender || apiRoom.gender || "male",
+      age: age || apiRoom.age || 25,
+      profileImage: owner.picture || apiRoom.owner_profile_image || "/images/default-female.png",
+      createdByMe: isMyRoom,
+      is_favorited: apiRoom.is_favorited || false,
+      favorites_count: apiRoom.favorites_count || 0,
+    };
+  };
+
+  const loadAdvertisements = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const params = {};
+      if (filters.limit) params.limit = filters.limit;
+      if (filters.offset) params.offset = filters.offset;
+      if (filters.city) params.city = filters.city;
+      if (filters.listing_type) params.listing_type = filters.listing_type;
+      if (filters.property_type) params.property_type = filters.property_type;
+      
+      if (advancedFilters.maxRent) {
+        params.max_price = advancedFilters.maxRent;
+      }
+      if (advancedFilters.maxDeposit) {
+        params.max_deposit = advancedFilters.maxDeposit;
+      }
+      if (advancedFilters.minBedrooms) {
+        params.min_room_count = advancedFilters.minBedrooms;
+      }
+      if (advancedFilters.unitType) {
+        params.unit_type = advancedFilters.unitType;
+      }
+
+      const data = await listAdvertisements(params);
+      
+      const fullAdvertisements = await Promise.all(
+        (data.results || []).map(async (ad) => {
+          try {
+            const fullAd = await getAdvertisement(ad.id);
+            return fullAd;
+          } catch (err) {
   
-  if (gender) {
-    filteredRooms = filteredRooms.filter(
-      (room) => room.gender === gender
-    );
-  }
+            return {
+              ...ad,
+              description: ad.description || "",
+              deposit_amount: ad.deposit_amount || "0",
+              bathroom_count: ad.bathroom_count || 0,
+              maximum_occupants: ad.maximum_occupants || 0,
+              image: ad.image || "/images/default-room.jpg",
+              gallery_images: ad.gallery_images || [],
+              created_by_person: ad.created_by_person || null,
+              created_by_name: ad.created_by_name || "کاربر ناشناس",
+              gender: ad.gender || "male",
+              age: ad.age || 25,
+              owner_profile_image: ad.owner_profile_image || "public/images/default-female.png",
+            };
+          }
+        })
+      );
+      
+      const mappedRooms = fullAdvertisements.map(mapApiRoomToCard);
+      const myRoomsCount = mappedRooms.filter(room => room.createdByMe).length;
+      
+      const myRooms = mappedRooms.filter(room => room.createdByMe === true);
+      
+      setAdvertisements(myRooms);
+      
+    } catch (err) {
+      setError(err.message || "خطا در بارگذاری آگهی‌ها");
+    } finally {
+      setLoading(false);
+    }
+  }, [filters, advancedFilters, currentUserId, usersMap]);
 
-  if (advancedFilters.mapType) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      room.mapType ===
-      advancedFilters.mapType
-  );
-}
+  useEffect(() => {
+    if (currentUserId && Object.keys(usersMap).length > 0) {
+      loadAdvertisements();
+    }
+  }, [loadAdvertisements, currentUserId, usersMap]);
 
- if (advancedFilters.unitType) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      room.unitType ===
-      advancedFilters.unitType
-  );
-}
- 
-if (advancedFilters.minBedrooms) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      bedroomValue[room.bedrooms] >=
-      Number(
-        advancedFilters.minBedrooms
-      )
-  );
-}
-  if (advancedFilters.maxRent) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      getNumber(room.rent) <=
-      Number(advancedFilters.maxRent)
-  );
-} 
+  const getFilteredByGender = () => {
+    if (!gender) return advertisements;
+    return advertisements.filter(ad => ad.gender === gender);
+  };
 
-if (advancedFilters.maxDeposit) {
-  filteredRooms = filteredRooms.filter(
-    (room) =>
-      getNumber(room.deposit) <=
-      Number(
-        advancedFilters.maxDeposit
-      )
-  );
-}
+  const getSortedRooms = (rooms) => {
+    if (!activeSort) return rooms;
+    
+    const sorted = [...rooms];
+  
+    switch (activeSort) {
+      case "deposit":
+        sorted.sort((a, b) => getNumber(a.deposit) - getNumber(b.deposit));
+        break;
+      case "rent":
+        sorted.sort((a, b) => getNumber(a.rent) - getNumber(b.rent));
+        break;
+      case "latest":
+        sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
+        break;
+      default:
+        break;
+    }
+    return sorted;
+  };
 
-  // مرتب سازی ودیعه
-  if (activeSort === "deposit") {
-    filteredRooms.sort(
-      (a, b) =>
-        getNumber(a.deposit) -
-        getNumber(b.deposit)
-    );
-  }
+  const filteredByGender = getFilteredByGender();
+  const finalRooms = getSortedRooms(filteredByGender);
 
-  // مرتب سازی اجاره
-  if (activeSort === "rent") {
-    filteredRooms.sort(
-      (a, b) =>
-        getNumber(a.rent) -
-        getNumber(b.rent)
-    );
-  }
+  const handlePageChange = (newOffset) => {
+    setFilters(prev => ({ ...prev, offset: newOffset }));
+  };
 
-  // مرتب سازی تاریخ خالی شدن
-  if (activeSort === "duration") {
-    filteredRooms.sort(
-      (a, b) =>
-        durationOrder[a.duration] -
-        durationOrder[b.duration]
-    );
-  }
-
-  // جدیدترین
-  if (activeSort === "latest") {
-    filteredRooms.sort(
-      (a, b) =>
-        new Date(
-          b.date.replaceAll("/", "-")
-        ) -
-        new Date(
-          a.date.replaceAll("/", "-")
+  const handleToggleFavorite = async (adId) => {
+    try {
+      await favoriteAdvertisement(adId);
+      setAdvertisements(prev => 
+        prev.map(ad => 
+          ad.id === adId 
+            ? { ...ad, is_favorited: !ad.is_favorited, favorites_count: ad.favorites_count + (ad.is_favorited ? -1 : 1) }
+            : ad
         )
-    );
-  }
+      );
+    } catch (err) {
+      alert(err.message || "خطا در افزودن به علاقه‌مندی‌ها");
+    }
+  };
+
+  const handleRequestRoom = async (adId) => {
+    try {
+      await requestAdvertisementAsUser(adId);
+      alert("درخواست شما با موفقیت ارسال شد");
+    } catch (err) {
+      alert(err.message || "خطا در ارسال درخواست");
+    }
+  };
+
+  const handleApplyAdvancedFilters = () => {
+    setAdvancedFilters(draftFilters);
+    setAdvancedModal(false);
+    setFilters(prev => ({ ...prev, offset: 0 }));
+  };
 
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
       <div className="max-w-7xl mx-auto p-4 pb-32">
-
-        {/* Header */}
         <div className="mb-6">
-
           <div className="hidden md:flex items-center justify-between">
-
-            <h1 className="text-2xl font-bold">
-               آگهی های من
-            </h1>
-
-            <div
-              className="
-                flex
-                bg-yellow-100
-                text-yellow-800
-                px-4
-                py-2
-                rounded-xl
-                text-sm
-                font-medium
-              "
-            >
-              {filteredRooms.length} اتاق فعال پیدا شد
+            <h1 className="text-2xl font-bold">اتاق‌های من</h1>
+            <div className="flex bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-sm font-medium">
+              {finalRooms.length} اتاق فعال پیدا شد
             </div>
-
           </div>
 
           <div className="md:hidden">
-
-            <h1 className="text-2xl font-bold mb-2">
-               آگهی های من
-            </h1>
-
-            <div
-              className="
-                flex
-                w-full
-                bg-yellow-100
-                text-yellow-800
-                px-4
-                py-2
-                rounded-xl
-                text-sm
-                font-medium
-              "
-            >
-              {filteredRooms.length} اتاق فعال پیدا شد
+            <h1 className="text-2xl font-bold mb-2">جستجوی اتاق</h1>
+            <div className="flex w-full bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-sm font-medium">
+              {finalRooms.length} اتاق فعال پیدا شد
             </div>
-
           </div>
-
         </div>
+
+        {error && (
+          <div className="bg-red-100 text-red-700 p-3 rounded-xl mb-4">
+            {error}
+          </div>
+        )}
 
         <SearchFilters
           gender={gender}
@@ -224,53 +299,37 @@ if (advancedFilters.maxDeposit) {
             setDraftFilters(advancedFilters);
             setAdvancedModal(true);
           }}
-/>
+        />
 
-        {filteredRooms.length === 0 ? (
-          <div
-            className="
-              mt-5
-              bg-white
-              rounded-3xl
-              p-10
-              text-center
-              text-gray-500
-            "
-          >
-            هنوز آگهی ثبت نکرده‌اید
+        {loading ? (
+          <div className="mt-5 bg-white rounded-3xl p-10 text-center text-gray-500">
+            در حال بارگذاری...
+          </div>
+        ) : finalRooms.length === 0 ? (
+          <div className="mt-5 bg-white rounded-3xl p-10 text-center text-gray-500">
+            آگهی‌ای پیدا نشد
           </div>
         ) : (
-          <div
-            className="
-              mt-5
-              grid
-              grid-cols-1
-              md:grid-cols-2
-              xl:grid-cols-3
-              gap-5
-            "
-          >
-            {filteredRooms.map((room) => (
-              <RoomCard
-                key={room.id}
-                room={room}
-              />
-            ))}
-          </div>
+          <>
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {finalRooms.map((room) => (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                />
+              ))}
+            </div>
+          </>
         )}
-
       </div>
 
       <AdvancedFilterModal
-       open={advancedModal}
-       onClose={() => setAdvancedModal(false)}
-       filters={draftFilters}
-       setFilters={setDraftFilters}
-       onApply={() => {
-        setAdvancedFilters(draftFilters);
-        setAdvancedModal(false);}
-      }
-/>
+        open={advancedModal}
+        onClose={() => setAdvancedModal(false)}
+        filters={draftFilters}
+        setFilters={setDraftFilters}
+        onApply={handleApplyAdvancedFilters}
+      />
 
       <BottomNav />
     </div>

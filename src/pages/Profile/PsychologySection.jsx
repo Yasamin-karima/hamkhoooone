@@ -1,10 +1,29 @@
-import { useState } from "react";
-import { updateProfile } from "../../lib/api";
+import { useState, useEffect } from "react";
+import { createUserVector, updateUserVector, getUserVectors } from "../../lib/api";
 
-export default function PsychologySection({ user, setUser }) {
+export default function PsychologySection({ user, vectors = [], setVectors }) {
   const [editingKey, setEditingKey] = useState(null);
   const [editValues, setEditValues] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadVectors() {
+      try {
+        const data = await getUserVectors();
+        let vectorsArray = [];
+        if (Array.isArray(data)) {
+          vectorsArray = data;
+        } else if (data && typeof data === 'object') {
+          vectorsArray = [data];
+        }
+        setVectors(vectorsArray);
+      } catch (error) {
+        console.log("Error loading vectors:", error);
+        setVectors([]);
+      }
+    }
+    loadVectors();
+  }, [setVectors]);
 
   const psychologyEntries = [
     {
@@ -27,7 +46,6 @@ export default function PsychologySection({ user, setUser }) {
         { key1: "F", key2: "T" },
         { key1: "P", key2: "J" },
       ],
-      vectorKey: "mbti",
     },
     {
       key: "big5",
@@ -40,7 +58,6 @@ export default function PsychologySection({ user, setUser }) {
         { label: "روان‌رنجوری (N)", key: "N" },
         { label: "گشودگی (O)", key: "O" },
       ],
-      vectorKey: "big5",
     },
     {
       key: "disc",
@@ -52,22 +69,29 @@ export default function PsychologySection({ user, setUser }) {
         { label: "ثبات‌گرایی (S)", key: "S" },
         { label: "وظیفه‌گرایی (C)", key: "C" },
       ],
-      vectorKey: "disc",
     },
   ];
 
-  const startEditing = (itemKey) => {
-    const existingData = user.psychology?.[itemKey] || {};
-    const existingVectors = existingData.vectors || {};
+  const getVectorData = (testKey) => {
+    let vectorsArray = vectors;
+    if (!Array.isArray(vectorsArray)) {
+      vectorsArray = vectors ? [vectors] : [];
+    }
+    if (vectorsArray.length === 0) {
+      return null;
+    }
+    return vectorsArray.find(v => v.test_name === testKey || v.test === testKey) || null;
+  };
 
+  const startEditing = (itemKey) => {
+    const existingData = getVectorData(itemKey);
     const initialValues = {};
     const testConfig = psychologyEntries.find((t) => t.key === itemKey);
-    if (testConfig) {
-      testConfig.fields.forEach((field) => {
-        const vector = existingVectors[testConfig.vectorKey] || [];
-        const fieldIndex = testConfig.fields.findIndex((f) => f.key === field.key);
-        if (vector[fieldIndex] !== undefined) {
-          initialValues[field.key] = Math.round(vector[fieldIndex] * 100);
+    
+    if (testConfig && existingData?.vector && Array.isArray(existingData.vector)) {
+      testConfig.fields.forEach((field, index) => {
+        if (existingData.vector[index] !== undefined) {
+          initialValues[field.key] = Math.round(existingData.vector[index] * 100);
         }
       });
     }
@@ -79,6 +103,21 @@ export default function PsychologySection({ user, setUser }) {
   const cancelEditing = () => {
     setEditingKey(null);
     setEditValues({});
+  };
+
+  const refreshVectors = async () => {
+    try {
+      const freshVectors = await getUserVectors();
+      let vectorsArray = [];
+      if (Array.isArray(freshVectors)) {
+        vectorsArray = freshVectors;
+      } else if (freshVectors && typeof freshVectors === 'object') {
+        vectorsArray = [freshVectors];
+      }
+      setVectors(vectorsArray);
+    } catch (error) {
+      setVectors([]);
+    }
   };
 
   const saveResult = async () => {
@@ -97,7 +136,7 @@ export default function PsychologySection({ user, setUser }) {
       return;
     }
 
-    if (testConfig.key === "mbti") {
+    if (editingKey === "mbti") {
       const pairValid = testConfig.pairs.every((pair) => {
         const val1 = parseFloat(editValues[pair.key1]) || 0;
         const val2 = parseFloat(editValues[pair.key2]) || 0;
@@ -113,13 +152,13 @@ export default function PsychologySection({ user, setUser }) {
     try {
       setIsSaving(true);
 
-      const vectors = testConfig.fields.map((field) => {
+      const vector = testConfig.fields.map((field) => {
         const value = parseFloat(editValues[field.key]);
         return isNaN(value) ? 0 : value / 100;
       });
 
       let result;
-      if (testConfig.key === "mbti") {
+      if (editingKey === "mbti") {
         const resultLetters = testConfig.pairs.map((pair) => {
           const val1 = parseFloat(editValues[pair.key1]) || 0;
           const val2 = parseFloat(editValues[pair.key2]) || 0;
@@ -134,30 +173,36 @@ export default function PsychologySection({ user, setUser }) {
         result = resultLetters.join("");
       }
 
-      const newPsychology = {
-        ...user.psychology,
-        [editingKey]: {
+      const existingData = getVectorData(editingKey);
+      let response;
+
+      if (existingData && existingData.id) {
+        response = await updateUserVector(existingData.id, {
+          test_name: editingKey,
           result: result,
           completed: true,
-          vectors: {
-            ...user.psychology?.[editingKey]?.vectors,
-            [testConfig.vectorKey]: vectors,
-          },
-        },
-      };
+          vector: vector,
+        });
+      } else {
+        response = await createUserVector({
+          test_name: editingKey,
+          result: result,
+          completed: true,
+          vector: vector,
+        });
+      }
 
-      const profile = await updateProfile({ psychology: newPsychology });
-
-      setUser((prevUser) => ({
-        ...prevUser,
-        psychology: profile.psychology || newPsychology,
-      }));
+      await refreshVectors();
 
       setEditingKey(null);
       setEditValues({});
     } catch (error) {
       console.log(error);
-      alert("خطا در ذخیره‌سازی اطلاعات");
+      if (error.message?.includes("409") || error.message?.includes("Conflict")) {
+        await refreshVectors();
+      } else {
+        alert("خطا در ذخیره‌سازی اطلاعات");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -186,18 +231,14 @@ export default function PsychologySection({ user, setUser }) {
     startEditing(itemKey);
   };
 
-  const getTestData = (testKey) => {
-    return user.psychology?.[testKey] || {};
-  };
-
   return (
     <div className="bg-white rounded-3xl p-5">
       <h2 className="text-2xl font-bold mb-6">تحلیل روانشناختی</h2>
 
       <div className="space-y-4">
         {psychologyEntries.map((test) => {
-          const testData = getTestData(test.key);
-          const hasResult = testData.result && testData.result.trim() !== "";
+          const testData = getVectorData(test.key);
+          const hasResult = testData?.result && testData.result.trim() !== "";
           const isEditing = editingKey === test.key;
 
           return (

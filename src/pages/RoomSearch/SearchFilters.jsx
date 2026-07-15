@@ -28,18 +28,6 @@ export default function SearchFilters({
         <CurrencyDollarIcon className="w-4 h-4" />
       ),
     },
-    {
-      key: "duration",
-      label: "تاریخ خالی شدن",
-      icon: (
-        <CalendarDaysIcon className="w-4 h-4" />
-      ),
-    },
-    {
-      key: "latest",
-      label: "جدیدترین",
-      icon: <span>↗</span>,
-    },
   ];
 
   return (

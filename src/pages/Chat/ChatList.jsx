@@ -66,7 +66,6 @@ export default function ChatList({ chats, onChatSelect, showPlusMenu, setShowPlu
                     <div className="absolute left-0 top-8 w-48 bg-white rounded-2xl shadow-lg p-2 border border-gray-100 z-30">
                         {chat.type === "private" ? (
                         <>
-                            <button className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-gray-700"><Trash2 size={16} /> پاک کردن تاریخچه</button>
                             <button onClick={() => { onDeleteChat(chat.id); setOpenMenuId(null); }} className="w-full text-right px-3 py-2 hover:bg-[#E5E7FB] rounded-xl flex items-center gap-2 text-red-500"><X size={16} /> حذف گفتگو</button>
                         </>
                         ) : (

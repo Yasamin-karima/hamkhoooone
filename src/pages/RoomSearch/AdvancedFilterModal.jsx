@@ -19,25 +19,6 @@ export default function AdvancedFilterModal({
 
   if (!open) return null;
 
-  const mapOptions = [
-    {
-      value: "",
-      label: "چیدمان واحد",
-    },
-    {
-      value: "full_unit",
-      label: "کل واحد",
-    },
-    {
-      value: "private_room",
-      label: "اتاق اختصاصی",
-    },
-    {
-      value: "shared_room",
-      label: "اتاق اشتراکی",
-    },
-  ];
-
   const unitOptions = [
     {
       value: "",
@@ -238,40 +219,6 @@ export default function AdvancedFilterModal({
 
                 <button
                   onClick={() =>
-                    setActiveModal("map")
-                  }
-                  className="
-                    w-full
-                    h-16
-                    bg-gray-100
-                    rounded-3xl
-                    px-5
-                    flex
-                    flex-row-reverse
-                    items-center
-                    justify-between
-                  "
-                >
-                  <ChevronDown size={18} />
-                  
-                  <span
-                   className={
-                     filters.mapType
-                     ? "text-gray-800"
-                     : "text-gray-400"
-                    }
-                  >
-                     {
-                     mapOptions.find(
-                      (item) =>
-                        item.value === filters.mapType
-                      )?.label ||"چیدمان واحد (همه)"
-                     }
-                    </span>
-                </button>
-
-                <button
-                  onClick={() =>
                     setActiveModal("unit")
                   }
                   className="
@@ -307,8 +254,6 @@ export default function AdvancedFilterModal({
             </div>
 
           </div>
-
-          {/* Footer */}
 
           <div
             className="
@@ -360,36 +305,20 @@ export default function AdvancedFilterModal({
 
     <AdvancedSelectModal
      open={!!activeModal}
-      title={
-        activeModal === "map"
-        ? "چیدمان واحد"
-        : "نوع اتاق"
-      }
+      title={ "نوع اتاق"}
       options={
-         activeModal === "map"
-         ? mapOptions
-         : unitOptions
+         activeModal === unitOptions
         }
       value={
-        activeModal === "map"
-        ? filters.mapType
-        : filters.unitType
+        activeModal === filters.unitType
       }
        onClose={() => setActiveModal(null)}
        onSelect={(value) => {
-        if (activeModal === "map") {
-          setFilters({
-        ...filters,
-        mapType: value,
-      });
-    }
-
-    if (activeModal === "unit") {
-      setFilters({
+        setFilters({
         ...filters,
         unitType: value,
       });
-    }
+    
   }}
 />
     </>
