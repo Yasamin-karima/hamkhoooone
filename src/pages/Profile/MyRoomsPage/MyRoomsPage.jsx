@@ -183,8 +183,6 @@ export default function MyRoomsPage() {
       );
       
       const mappedRooms = fullAdvertisements.map(mapApiRoomToCard);
-      const myRoomsCount = mappedRooms.filter(room => room.createdByMe).length;
-      
       const myRooms = mappedRooms.filter(room => room.createdByMe === true);
       
       setAdvertisements(myRooms);
@@ -282,19 +280,7 @@ export default function MyRoomsPage() {
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
       <div className="max-w-7xl mx-auto p-4 pb-32">
         <div className="mb-6">
-          <div className="hidden md:flex items-center justify-between">
-            <h1 className="text-2xl font-bold">اتاق‌های من</h1>
-            <div className="flex bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-sm font-medium">
-              {finalRooms.length} اتاق فعال پیدا شد
-            </div>
-          </div>
-
-          <div className="md:hidden">
-            <h1 className="text-2xl font-bold mb-2">جستجوی اتاق</h1>
-            <div className="flex w-full bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-sm font-medium">
-              {finalRooms.length} اتاق فعال پیدا شد
-            </div>
-          </div>
+          <h1 className="text-2xl font-bold">اتاق‌های من</h1>
         </div>
 
         {error && (
@@ -320,11 +306,12 @@ export default function MyRoomsPage() {
           </div>
         ) : finalRooms.length === 0 ? (
           <div className="mt-5 bg-white rounded-3xl p-10 text-center text-gray-500">
-            آگهی‌ای پیدا نشد
+            آگهی‌ای وجود ندارد
           </div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <p className="text-gray-500 mb-4 mt-4">{finalRooms.length} اتاق پیدا شد</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {finalRooms.map((room) => (
                 <RoomCard
                   key={room.id}

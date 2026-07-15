@@ -4,7 +4,6 @@ import SignUp from "./pages/Entrance/SignUp";
 import Profile from "./pages/Profile/ProfilePage";
 import MyRoomsPage from "./pages/Profile/MyRoomsPage/MyRoomsPage";
 import FavoriteRoomsPage from "./pages/Profile/FavoriteRoomsPage/FavoriteRoomsPage";
-import ArchivePage from "./pages/Profile/ArchivePage/ArchivePage";
 import Chats from "./pages/Chat/ChatPage";
 import AIPage from "./pages/AI/AIPage";
 import RoommateSearchPage from "./pages/RoommateSearch/RoommateSearchPage";
@@ -30,7 +29,6 @@ function App() {
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/my-rooms" element={<ProtectedRoute><MyRoomsPage /></ProtectedRoute>} />
         <Route path="/favorite-rooms" element={<ProtectedRoute><FavoriteRoomsPage /></ProtectedRoute>} />
-        <Route path="/archive" element={<ProtectedRoute><ArchivePage /></ProtectedRoute>} />
         <Route path="/chats" element={<ProtectedRoute><Chats /></ProtectedRoute>} />
         <Route path="/Chats" element={<Navigate to="/chats" replace />} />
         <Route path="/ai" element={<ProtectedRoute><AIPage /></ProtectedRoute>} />

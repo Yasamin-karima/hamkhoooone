@@ -28,11 +28,28 @@ function mapUserToProfilePayload(user) {
     budget_max: normalizeNumber(user.depositBudget),
     city: user.city || "",
     neighborhood: user.neighborhood || "",
-    email: user.email || "",
+    email: user.email || null,
     phone: user.phone || null,
     homie_desired: user.homieDesired || false,
-    occupation: user.age ? String(user.age) : "",
+    occupation: user.age ? String(user.age) : "0",
   };
+}
+
+function validateUsername(username) {
+  if (!username || username.trim() === "") {
+    return "نام کاربری نمی‌تواند خالی باشد";
+  }
+  const regex = /^[a-zA-Z0-9_]+$/;
+  if (!regex.test(username)) {
+    return "نام کاربری فقط می‌تواند شامل حروف انگلیسی، اعداد و زیرخط (_) باشد";
+  }
+  if (username.length < 3) {
+    return "نام کاربری باید حداقل ۳ کاراکتر باشد";
+  }
+  if (username.length > 30) {
+    return "نام کاربری باید حداکثر ۳۰ کاراکتر باشد";
+  }
+  return null;
 }
 
 export default function ProfileInfoCard({ 
@@ -50,6 +67,7 @@ export default function ProfileInfoCard({
   const [saveError, setSaveError] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
   const [tempImage, setTempImage] = useState(null);
+  const [usernameError, setUsernameError] = useState("");
 
   const defaultMaleImage = "/images/default-male.png";
   const defaultFemaleImage = "/images/default-female.png";
@@ -57,8 +75,23 @@ export default function ProfileInfoCard({
   const gender = user.gender || "male";
   const profileImage = tempImage || user.profileImage || (gender === "male" ? defaultMaleImage : defaultFemaleImage);
   
+  const handleUsernameChange = (value) => {
+    const error = validateUsername(value);
+    setUsernameError(error || "");
+    setUser({
+      ...user,
+      username: value,
+    });
+  };
+
   const saveProfile = async () => {
     if (isSaving) return;
+
+    const usernameValidation = validateUsername(user.username);
+    if (usernameValidation) {
+      setUsernameError(usernameValidation);
+      return;
+    }
 
     try {
       setIsSaving(true);
@@ -99,6 +132,7 @@ export default function ProfileInfoCard({
       setTempImage(null);
       setIsEditing(false);
       setSaveError("");
+      setUsernameError("");
     } catch (error) {
       console.log(error);
       setSaveError("خطا در ارتباط با سرور");
@@ -164,16 +198,16 @@ export default function ProfileInfoCard({
               <span className="text-gray-400 text-sm">@</span>
               <input
                 value={user.username || ""}
-                onChange={(e) =>
-                  setUser({
-                    ...user,
-                    username: e.target.value,
-                  })
-                }
+                onChange={(e) => handleUsernameChange(e.target.value)}
                 placeholder="نام کاربری"
-                className="text-center text-sm text-gray-500 border-2 border-indigo-400 bg-yellow-50 rounded-lg p-1 px-3"
+                className={`text-center text-sm border-2 rounded-lg p-1 px-3 ${
+                  usernameError ? "border-red-400 bg-red-50" : "border-indigo-400 bg-yellow-50"
+                }`}
               />
             </div>
+            {usernameError && (
+              <p className="text-xs text-red-500 mt-1">{usernameError}</p>
+            )}
           </div>
         ) : (
           <p className="text-sm text-gray-400 mt-1">

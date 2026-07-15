@@ -37,12 +37,12 @@ function mapProfileToUser(profile) {
     ? DEFAULT_MALE_IMAGE
     : DEFAULT_FEMALE_IMAGE;
   const username = profile.username || generateUsername(profile.name || profile.email || "example");
-  const age = parseInt(profile.occupation) || calculateAge(profile.birth_date);
+  const age = parseInt(profile.occupation) || "0";
 
   return {
     id: profile.id || "",
     username: username,
-    fullName: profile.name || profile.username || "نام نام خانوادگی",
+    fullName: profile.name || "نام نام خانوادگی",
     email: profile.email || null,
     phone: profile.phone || null,
     profileImage: profile.picture || defaultImage,
@@ -54,13 +54,7 @@ function mapProfileToUser(profile) {
     city: profile.city || "",
     neighborhood: profile.neighborhood || "",
     homieDesired: profile.homie_desired || false,
-    haveHouse: false,
-    deadline: "۳۰ روز",
     tags: [],
-    phoneVerified: false,
-    emailVerified: false,
-    createdAt: "",
-    updatedAt: "",
   };
 }
 
