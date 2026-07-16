@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createUserVector, updateUserVector, getUserVectors } from "../../lib/api";
+import { createUserVector, patchUserVector, getUserVectors } from "../../lib/api";
 
 export default function PsychologySection({ user, vectors = [], setVectors }) {
   const [editingKey, setEditingKey] = useState(null);
@@ -178,7 +178,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       const existingData = getVectorData(editingKey);
 
       if (existingData) {
-        await updateUserVector(existingData.id || 0, {
+        await patchUserVector(user.id, {
           test_name: editingKey,
           result: result,
           completed: true,
@@ -226,7 +226,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
               result = resultLetters.join("");
             }
 
-            await updateUserVector(existingDataAfterRefresh.id || 0, {
+            await patchUserVector(user.id, {
               test_name: editingKey,
               result: result,
               completed: true,
