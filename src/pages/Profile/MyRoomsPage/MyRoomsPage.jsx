@@ -1,5 +1,6 @@
-import { useEffect, useState , useCallback} from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import SearchFilters from "../../RoomSearch/SearchFilters";
 import AdvancedFilterModal from "../../RoomSearch/AdvancedFilterModal";
 import RoomCard from "../../RoomSearch/RoomCard";
@@ -7,7 +8,8 @@ import BottomNav from "../../BottomNav";
 import { listAdvertisements, getAdvertisement, favoriteAdvertisement, requestAdvertisementAsUser, getProfile, listUsers } from "../../../lib/api";
 
 export default function MyRoomsPage() {
- const [gender, setGender] = useState(null);
+  const navigate = useNavigate();
+  const [gender, setGender] = useState(null);
   const [activeSort, setActiveSort] = useState(null);
   const [advancedModal, setAdvancedModal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -61,8 +63,7 @@ export default function MyRoomsPage() {
           map[user.id] = user;
         });
         setUsersMap(map);
-      } catch (err) {
-      }
+      } catch (err) {}
     };
     loadUsers();
   }, []);
@@ -72,8 +73,7 @@ export default function MyRoomsPage() {
       try {
         const profile = await getProfile();
         setCurrentUserId(profile.id);
-      } catch (err) {
-      }
+      } catch (err) {}
     };
     loadProfile();
   }, []);
@@ -163,7 +163,6 @@ export default function MyRoomsPage() {
             const fullAd = await getAdvertisement(ad.id);
             return fullAd;
           } catch (err) {
-  
             return {
               ...ad,
               description: ad.description || "",
@@ -183,8 +182,6 @@ export default function MyRoomsPage() {
       );
       
       const mappedRooms = fullAdvertisements.map(mapApiRoomToCard);
-      const myRoomsCount = mappedRooms.filter(room => room.createdByMe).length;
-      
       const myRooms = mappedRooms.filter(room => room.createdByMe === true);
       
       setAdvertisements(myRooms);
@@ -211,23 +208,37 @@ export default function MyRoomsPage() {
     if (!activeSort) return rooms;
     
     const sorted = [...rooms];
-  
-    switch (activeSort) {
+    const isDesc = activeSort.startsWith('-');
+    const sortKey = isDesc ? activeSort.substring(1) : activeSort;
+
+    switch (sortKey) {
       case "deposit":
-        sorted.sort((a, b) => getNumber(a.deposit) - getNumber(b.deposit));
+        sorted.sort((a, b) => {
+          const valA = getNumber(a.deposit);
+          const valB = getNumber(b.deposit);
+          return isDesc ? valB - valA : valA - valB;
+        });
         break;
       case "rent":
-        sorted.sort((a, b) => getNumber(a.rent) - getNumber(b.rent));
+        sorted.sort((a, b) => {
+          const valA = getNumber(a.rent);
+          const valB = getNumber(b.rent);
+          return isDesc ? valB - valA : valA - valB;
+        });
         break;
       case "latest":
-        sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
+        sorted.sort((a, b) => {
+          const dateA = new Date(a.date);
+          const dateB = new Date(b.date);
+          return isDesc ? dateB - dateA : dateA - dateB;
+        });
         break;
       default:
         break;
     }
     return sorted;
   };
-
+  
   const filteredByGender = getFilteredByGender();
   const finalRooms = getSortedRooms(filteredByGender);
 
@@ -268,20 +279,11 @@ export default function MyRoomsPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
       <div className="max-w-7xl mx-auto p-4 pb-32">
-        <div className="mb-6">
-          <div className="hidden md:flex items-center justify-between">
-            <h1 className="text-2xl font-bold">اتاق‌های من</h1>
-            <div className="flex bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-sm font-medium">
-              {finalRooms.length} اتاق فعال پیدا شد
-            </div>
-          </div>
-
-          <div className="md:hidden">
-            <h1 className="text-2xl font-bold mb-2">جستجوی اتاق</h1>
-            <div className="flex w-full bg-yellow-100 text-yellow-800 px-4 py-2 rounded-xl text-sm font-medium">
-              {finalRooms.length} اتاق فعال پیدا شد
-            </div>
-          </div>
+        <div className="mb-6 flex items-center gap-3">
+          <button onClick={() => navigate("/profile")} className="p-1 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition">
+            <ArrowRight size={24} className="text-gray-700" />
+          </button>
+          <h1 className="text-2xl font-bold">اتاق‌های من</h1>
         </div>
 
         {error && (
@@ -307,16 +309,14 @@ export default function MyRoomsPage() {
           </div>
         ) : finalRooms.length === 0 ? (
           <div className="mt-5 bg-white rounded-3xl p-10 text-center text-gray-500">
-            آگهی‌ای پیدا نشد
+            آگهی‌ای وجود ندارد
           </div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <p className="text-gray-500 mb-4 mt-4">{finalRooms.length} اتاق پیدا شد</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {finalRooms.map((room) => (
-                <RoomCard
-                  key={room.id}
-                  room={room}
-                />
+                <RoomCard key={room.id} room={room} />
               ))}
             </div>
           </>

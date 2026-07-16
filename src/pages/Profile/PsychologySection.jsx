@@ -5,6 +5,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
   const [editingKey, setEditingKey] = useState(null);
   const [editValues, setEditValues] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+  const [toast, setToast] = useState({ show: false, message: "", type: "success" });
 
   useEffect(() => {
     async function loadVectors() {
@@ -24,6 +25,11 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
     }
     loadVectors();
   }, [setVectors]);
+
+  const showToast = (message, type = "success") => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: "", type: "success" }), 3000);
+  };
 
   const psychologyEntries = [
     {
@@ -73,14 +79,10 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
   ];
 
   const getVectorData = (testKey) => {
-    let vectorsArray = vectors;
-    if (!Array.isArray(vectorsArray)) {
-      vectorsArray = vectors ? [vectors] : [];
-    }
-    if (vectorsArray.length === 0) {
+    if (!vectors || !Array.isArray(vectors) || vectors.length === 0) {
       return null;
     }
-    return vectorsArray.find(v => v.test_name === testKey || v.test === testKey) || null;
+    return vectors.find(v => v.test_name === testKey) || null;
   };
 
   const startEditing = (itemKey) => {
@@ -132,7 +134,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
     });
 
     if (!allFilled) {
-      alert("لطفاً تمام فیلدها را با مقادیر بین 0 تا 100 پر کنید.");
+      showToast("لطفاً تمام فیلدها را با مقادیر بین 0 تا 100 پر کنید.", "error");
       return;
     }
 
@@ -144,7 +146,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       });
 
       if (!pairValid) {
-        alert("مجموع هر دو باید برابر 100 باشد.");
+        showToast("مجموع هر دو باید برابر 100 باشد.", "error");
         return;
       }
     }
@@ -193,15 +195,15 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       }
 
       await refreshVectors();
-
       setEditingKey(null);
       setEditValues({});
+      showToast("اطلاعات با موفقیت ذخیره شد.", "success");
     } catch (error) {
-      console.log(error);
-      if (error.message?.includes("409") || error.message?.includes("Conflict")) {
-        await refreshVectors();
+      console.log("Error in saveResult:", error);
+      if (error.status === 409) {
+        showToast("این تست قبلاً ثبت شده است. لطفاً صفحه را رفرش کنید.", "error");
       } else {
-        alert("خطا در ذخیره‌سازی اطلاعات");
+        showToast("خطا در ذخیره‌سازی اطلاعات", "error");
       }
     } finally {
       setIsSaving(false);
@@ -232,8 +234,32 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
   };
 
   return (
-    <div className="bg-white rounded-3xl p-5">
+    <div className="bg-white rounded-3xl p-5 relative">
       <h2 className="text-2xl font-bold mb-6">تحلیل روانشناختی</h2>
+
+      {toast.show && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className={`bg-white rounded-3xl p-8 max-w-md w-full mx-4 text-center shadow-2xl transform transition-all ${
+            toast.type === "success" ? "border-t-4 border-green-500" : "border-t-4 border-red-500"
+          }`}>
+            <div className={`text-5xl mb-4 ${toast.type === "success" ? "text-green-500" : "text-red-500"}`}>
+              {toast.type === "success" ? "✅" : "❌"}
+            </div>
+            <h3 className={`text-xl font-bold mb-2 ${toast.type === "success" ? "text-green-700" : "text-red-700"}`}>
+              {toast.type === "success" ? "موفقیت آمیز" : "خطا"}
+            </h3>
+            <p className="text-gray-600 mb-6">{toast.message}</p>
+            <button
+              onClick={() => setToast({ show: false, message: "", type: "success" })}
+              className={`px-6 py-2 rounded-xl text-white font-medium transition ${
+                toast.type === "success" ? "bg-green-500 hover:bg-green-600" : "bg-red-500 hover:bg-red-600"
+              }`}
+            >
+              بستن
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="space-y-4">
         {psychologyEntries.map((test) => {

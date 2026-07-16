@@ -58,7 +58,7 @@ async function request(path, options = {}) {
       statusText: response.statusText,
       data: data,
     };
-    
+    error.status = response.status;
     throw error;
   }
 
@@ -202,12 +202,19 @@ export function acceptGroupInvite(inviteId) {
 
 export function getGroupMessages(groupId) {
   return request(`/api/group/${groupId}/messages/`);
+
 }
 
-export function sendGroupMessage(groupId, content) {
-  return request(`/api/group/${groupId}/messages/`, {
+export function AddToFavorites(advertisementId) {
+  return request(`/api/advertisement/favorite/create/`, {
     method: "POST",
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ advertisement: advertisementId }),
+  });
+}
+
+export function RemoveFromFavorites(favoriteId) {
+  return request(`/api/advertisement/favorite/delete/${favoriteId}/`, {
+    method: "DELETE",
   });
 }
 
@@ -265,6 +272,17 @@ export function deleteAdvertisement(id) {
   return request(`/api/advertisement/delete/${id}/`, {
     method: "DELETE",
   });
+}
+
+export function unfavoriteAdvertisement(advertisementId) {
+  return request(`/api/advertisement/favorite/delete/${advertisementId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function listFavoriteAdvertisements(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return request(`/api/advertisement/favorite/list/${query ? `?${query}` : ""}`);
 }
 
 export function favoriteAdvertisement(advertisementId) {

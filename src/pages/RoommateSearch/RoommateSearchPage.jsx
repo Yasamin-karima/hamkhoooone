@@ -69,6 +69,7 @@ export default function RoommateSearchPage() {
             emailVerified: false,
             deadline: "۳۰ روز",
             createdAt: user.created_at || "",
+            homieDesired: user.homie_desired || false,
           };
         }));
         
@@ -111,6 +112,8 @@ export default function RoommateSearchPage() {
   }
 
   const filteredRoommates = roommates.filter((roommate) => {
+    if (!roommate.homieDesired) return false;
+    
     const matchesSearch =
       searchTerm === "" ||
       roommate.fullName.includes(searchTerm) ||
