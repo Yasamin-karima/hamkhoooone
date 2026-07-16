@@ -5,10 +5,7 @@ import HousingSection from "./HousingSection";
 import BadgesSection from "./BadgesSection";
 import PsychologySection from "./PsychologySection";
 import BottomNav from "../BottomNav";
-import { getProfile, listProfileTags, getUserTags, addTagToUser, removeTagFromUser, getUserVectors } from "../../lib/api";
-
-// https://uploadkon.ir/uploads/e4bb15_26default-female.png
-// https://uploadkon.ir/uploads/649a15_26default-male.png
+import { getProfile, listProfileTags, getUserTags, addTagToUser, removeTagFromUser, listUserVectors } from "../../lib/api";
 
 const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
 const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
@@ -147,12 +144,16 @@ export default function ProfilePage() {
           }
           
           try {
-            const userVectors = await getUserVectors();
+            const response = await listUserVectors();
             if (isMounted) {
-              if (Array.isArray(userVectors)) {
-                setVectors(userVectors);
-              } else if (userVectors && typeof userVectors === 'object') {
-                setVectors(Object.values(userVectors));
+              if (response && typeof response === 'object') {
+                if (Array.isArray(response)) {
+                  setVectors(response);
+                } else if (response.results && Array.isArray(response.results)) {
+                  setVectors(response.results);
+                } else {
+                  setVectors([]);
+                }
               } else {
                 setVectors([]);
               }

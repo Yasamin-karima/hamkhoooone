@@ -2,7 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { ArrowRight, Phone, Mail } from "lucide-react";
 import { useState, useEffect } from "react";
 import BottomNav from "../BottomNav";
-import { listUsers, getUserTags, getUserVectors, getProfile } from "../../lib/api";
+import { listUsers, getUserTags, listUserVectors, getProfile } from "../../lib/api";
 
 const DEFAULT_MALE_IMAGE = "https://uploadkon.ir/uploads/649a15_26default-male.png";
 const DEFAULT_FEMALE_IMAGE = "https://uploadkon.ir/uploads/e4bb15_26default-female.png";
@@ -53,18 +53,35 @@ export default function RoommateDetailPage() {
           });
 
           try {
-            const [userTags, userVectors] = await Promise.all([
+            const [userTags, allVectors] = await Promise.all([
               getUserTags(fullProfile.id),
-              getUserVectors().catch(() => [])
+              listUserVectors().catch(() => [])
             ]);
+            
             if (userTags.results) {
               setTags(userTags.results.map(t => t.tag_detail?.name || ""));
             }
-            if (userVectors) {
-              setVectors(userVectors);
+            
+            if (allVectors && typeof allVectors === 'object') {
+              let vectorsArray = [];
+              if (Array.isArray(allVectors)) {
+                vectorsArray = allVectors;
+              } else if (allVectors.results && Array.isArray(allVectors.results)) {
+                vectorsArray = allVectors.results;
+              }
+              
+              const userVector = vectorsArray.find(v => v.user === fullProfile.id);
+              if (userVector) {
+                setVectors([userVector]);
+              } else {
+                setVectors([]);
+              }
+            } else {
+              setVectors([]);
             }
           } catch (err) {
             console.log("Error fetching tags/vectors:", err);
+            setVectors([]);
           }
         } else {
           setError("کاربری با این شناسه پیدا نشد");
@@ -244,22 +261,31 @@ export default function RoommateDetailPage() {
           <h2 className="text-2xl font-bold mb-6">تحلیل روانشناختی</h2>
           <div className="space-y-4">
             {vectors && vectors.length > 0 ? (
-              vectors.map((item) => (
-                <div
-                  key={item.test_name}
-                  className="flex items-center justify-between p-4 rounded-2xl bg-gray-50"
-                >
-                  <div>
-                    <p className="font-medium">{item.test_name.toUpperCase()}</p>
-                    {item.result && (
-                      <p className="text-sm text-gray-500 mt-1">{item.result}</p>
-                    )}
+              vectors.map((item) => {
+                const testNameMap = {
+                  'mbti': 'MBTI',
+                  'big5': 'Big Five',
+                  'disc': 'DISC'
+                };
+                const displayName = testNameMap[item.test_name] || item.test_name.toUpperCase();
+                
+                return (
+                  <div
+                    key={item.id || item.test_name}
+                    className="flex items-center justify-between p-4 rounded-2xl bg-gray-50"
+                  >
+                    <div>
+                      <p className="font-medium">{displayName}</p>
+                      {item.result && (
+                        <p className="text-sm text-gray-500 mt-1">{item.result}</p>
+                      )}
+                    </div>
+                    <span className={`text-xl font-bold ${item.result ? "text-green-500" : "text-red-500"}`}>
+                      {item.result ? "✓" : "✕"}
+                    </span>
                   </div>
-                  <span className={`text-xl font-bold ${item.result ? "text-green-500" : "text-red-500"}`}>
-                    {item.result ? "✓" : "✕"}
-                  </span>
-                </div>
-              ))
+                );
+              })
             ) : (
               <p className="text-gray-400 text-center py-4"></p>
             )}

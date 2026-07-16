@@ -53,7 +53,7 @@ async function request(path, options = {}) {
       response.statusText || 
       "خطا در ارتباط با سرور"
     );
-     error.response = {
+    error.response = {
       status: response.status,
       statusText: response.statusText,
       data: data,
@@ -158,7 +158,7 @@ export function deleteGroup(groupId) {
 export function inviteToGroup(groupId, userId) {
   return request(`/api/group/${groupId}/invite/`, {
     method: "POST",
-    body: JSON.stringify({ user_id: userId }),
+    body: JSON.stringify({ user: userId }),
   });
 }
 
@@ -202,7 +202,6 @@ export function acceptGroupInvite(inviteId) {
 
 export function getGroupMessages(groupId) {
   return request(`/api/group/${groupId}/messages/`);
-
 }
 
 export function AddToFavorites(advertisementId) {
@@ -218,20 +217,14 @@ export function RemoveFromFavorites(favoriteId) {
   });
 }
 
-export function getUserVectors() {
-  return request("/api/profile/user-vector/get/");
+export function listUserVectors(params = {}) {
+  const query = new URLSearchParams(params).toString();
+  return request(`/api/profile/user-vector/list/${query ? `?${query}` : ""}`);
 }
 
 export function createUserVector(data) {
   return request("/api/profile/user-vector/create/", {
     method: "POST",
-    body: JSON.stringify(data),
-  });
-}
-
-export function updateUserVector(id, data) {
-  return request(`/api/profile/user-vector/update/${id}/`, {
-    method: "PUT",
     body: JSON.stringify(data),
   });
 }
@@ -242,7 +235,6 @@ export function patchUserVector(id, data) {
     body: JSON.stringify(data),
   });
 }
-
 
 export function listAdvertisements(params = {}) {
   const queryString = new URLSearchParams(params).toString();
