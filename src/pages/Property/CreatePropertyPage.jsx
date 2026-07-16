@@ -250,7 +250,7 @@ export default function CreatePropertyAd() {
     <div dir="rtl" className="min-h-screen bg-[#F6F7FB] py-6 px-4 pb-32 md:pt-30">
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
-          <button onClick={() => navigate(-1)} className="p-1 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition bg-white/80 backdrop-blur-sm">
+          <button onClick={() => navigate("/profile")} className="p-1 flex items-center gap-2 text-gray-700 hover:bg-gray-100 rounded-full transition bg-white/80 backdrop-blur-sm">
             <ArrowRight size={24} className="text-gray-700" />
           </button>
           <h1 className="text-2xl font-bold">{editMode ? "ویرایش آگهی" : "ثبت آگهی جدید"}</h1>
