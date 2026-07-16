@@ -86,22 +86,33 @@ export default function RoomSearchPage() {
         .replace(/[^\d]/g, "")
     );
   };
+  
+  function calculateAge(birthDate) {
+  if (!birthDate) return null;
+
+  const birth = new Date(birthDate);
+  if (isNaN(birth.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+
+  const monthDelta = today.getMonth() - birth.getMonth();
+
+  if (
+    monthDelta < 0 ||
+    (monthDelta === 0 && today.getDate() < birth.getDate())
+  ) {
+    age--;
+  }
+
+  return age;
+}
 
   const mapApiRoomToCard = (apiRoom) => {
     const isMyRoom = currentUserId ? apiRoom.created_by_person === currentUserId : false;
     const owner = usersMap[apiRoom.created_by_person] || {};
+    const age =parseInt(owner.occupation) ||calculateAge(owner.birth_date);
     
-    let age = 25;
-    if (owner.birth_date) {
-      const birthDate = new Date(owner.birth_date);
-      const today = new Date();
-      age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-      }
-    }
-
     return {
       id: apiRoom.id,
       title: apiRoom.title || "بدون عنوان",
@@ -122,7 +133,7 @@ export default function RoomSearchPage() {
       unitType: apiRoom.property_type || "apartment",
       fullName: owner.name || apiRoom.created_by_name || "کاربر ناشناس",
       gender: owner.gender || apiRoom.gender || "male",
-      age: age || apiRoom.age || 25,
+      age: age ,
       profileImage: owner.picture || apiRoom.owner_profile_image || "/images/default-female.png",
       createdByMe: isMyRoom,
       is_favorited: apiRoom.is_favorited || false,
@@ -298,7 +309,7 @@ export default function RoomSearchPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5f6fa] md:pt-16">
       <div className="max-w-7xl mx-auto p-4 pb-32">
-        <h1 className="text-2xl font-bold mb-4">جستجوی ملک</h1>
+        <h1 className="text-2xl font-bold mb-4">جستجوی اتاق</h1>
 
         {error && (
           <div className="bg-red-100 text-red-700 p-3 rounded-xl mb-4">
