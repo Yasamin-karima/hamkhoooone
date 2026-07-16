@@ -1,37 +1,19 @@
 import { useState, useEffect } from "react";
-import { createUserVector, patchUserVector, getUserVectors } from "../../lib/api";
+import {
+  listUserVectors,
+  createUserVector,
+  patchUserVector,
+} from "../../lib/api";
 
-export default function PsychologySection({ user, vectors = [], setVectors }) {
+export default function PsychologySection({ user }) {
+  const [vectors, setVectors] = useState([]);
   const [editingKey, setEditingKey] = useState(null);
   const [editValues, setEditValues] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [toast, setToast] = useState({ show: false, message: "", type: "success" });
 
-  useEffect(() => {
-    async function loadVectors() {
-      try {
-        const data = await getUserVectors();
-        let vectorsArray = [];
-        if (Array.isArray(data)) {
-          vectorsArray = data;
-        } else if (data && typeof data === 'object') {
-          vectorsArray = [data];
-        }
-        setVectors(vectorsArray);
-      } catch (error) {
-        console.log("Error loading vectors:", error);
-        setVectors([]);
-      }
-    }
-    loadVectors();
-  }, [setVectors]);
-
-  const showToast = (message, type = "success") => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: "", type: "success" }), 3000);
-  };
-
-  const psychologyEntries = [
+  const psychologyTests = [
     {
       key: "mbti",
       title: "MBTI",
@@ -78,18 +60,49 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
     },
   ];
 
-  const getVectorData = (testKey) => {
-    if (!vectors || !Array.isArray(vectors) || vectors.length === 0) {
-      return null;
+  const loadUserVectors = async () => {
+    setIsLoading(true);
+    try {
+      const response = await listUserVectors();
+      if (response && typeof response === 'object') {
+        if (Array.isArray(response)) {
+          setVectors(response);
+        } else if (response.results && Array.isArray(response.results)) {
+          setVectors(response.results);
+        } else {
+          setVectors([]);
+        }
+      } else {
+        setVectors([]);
+      }
+    } catch (error) {
+      console.error("Error loading vectors:", error);
+      setVectors([]);
+      if (error.status !== 404) {
+      }
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadUserVectors();
+  }, []);
+
+  const showToast = (message, type = "success") => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: "", type: "success" }), 3000);
+  };
+
+  const getTestData = (testKey) => {
     return vectors.find(v => v.test_name === testKey) || null;
   };
 
-  const startEditing = (itemKey) => {
-    const existingData = getVectorData(itemKey);
+  const startEditing = (testKey) => {
+    const existingData = getTestData(testKey);
+    const testConfig = psychologyTests.find(t => t.key === testKey);
     const initialValues = {};
-    const testConfig = psychologyEntries.find((t) => t.key === itemKey);
-    
+
     if (testConfig && existingData?.vector && Array.isArray(existingData.vector)) {
       testConfig.fields.forEach((field, index) => {
         if (existingData.vector[index] !== undefined) {
@@ -98,7 +111,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       });
     }
 
-    setEditingKey(itemKey);
+    setEditingKey(testKey);
     setEditValues(initialValues);
   };
 
@@ -107,25 +120,28 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
     setEditValues({});
   };
 
-  const refreshVectors = async () => {
-    try {
-      const freshVectors = await getUserVectors();
-      let vectorsArray = [];
-      if (Array.isArray(freshVectors)) {
-        vectorsArray = freshVectors;
-      } else if (freshVectors && typeof freshVectors === 'object') {
-        vectorsArray = [freshVectors];
-      }
-      setVectors(vectorsArray);
-    } catch (error) {
-      setVectors([]);
+  const calculateResult = (testKey, values) => {
+    const testConfig = psychologyTests.find(t => t.key === testKey);
+    if (!testConfig) return "";
+
+    if (testKey === "mbti") {
+      return testConfig.pairs.map((pair) => {
+        const val1 = parseFloat(values[pair.key1]) || 0;
+        const val2 = parseFloat(values[pair.key2]) || 0;
+        return val1 >= 50 ? pair.key1 : pair.key2;
+      }).join("");
+    } else {
+      return testConfig.fields.map((field) => {
+        const value = parseFloat(values[field.key]) || 0;
+        return value >= 50 ? field.key : field.key.toLowerCase();
+      }).join("");
     }
   };
 
   const saveResult = async () => {
     if (!editingKey || isSaving) return;
 
-    const testConfig = psychologyEntries.find((t) => t.key === editingKey);
+    const testConfig = psychologyTests.find(t => t.key === editingKey);
     if (!testConfig) return;
 
     const allFilled = testConfig.fields.every((field) => {
@@ -146,7 +162,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       });
 
       if (!pairValid) {
-        showToast("مجموع هر دو باید برابر 100 باشد.", "error");
+        showToast("مجموع هر جفت باید برابر 100 باشد.", "error");
         return;
       }
     }
@@ -159,26 +175,11 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
         return isNaN(value) ? 0 : value / 100;
       });
 
-      let result;
-      if (editingKey === "mbti") {
-        const resultLetters = testConfig.pairs.map((pair) => {
-          const val1 = parseFloat(editValues[pair.key1]) || 0;
-          const val2 = parseFloat(editValues[pair.key2]) || 0;
-          return val1 >= 50 ? pair.key1 : pair.key2;
-        });
-        result = resultLetters.join("");
-      } else {
-        const resultLetters = testConfig.fields.map((field) => {
-          const value = parseFloat(editValues[field.key]) || 0;
-          return value >= 50 ? field.key : field.key.toLowerCase();
-        });
-        result = resultLetters.join("");
-      }
+      const result = calculateResult(editingKey, editValues);
+      const existingData = getTestData(editingKey);
 
-      const existingData = getVectorData(editingKey);
-
-      if (existingData) {
-        await patchUserVector(user.id, {
+      if (existingData && existingData.id) {
+        await patchUserVector(existingData.id, {
           test_name: editingKey,
           result: result,
           completed: true,
@@ -193,51 +194,38 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
         });
       }
 
-      await refreshVectors();
+      await loadUserVectors();
       setEditingKey(null);
       setEditValues({});
       showToast("اطلاعات با موفقیت ذخیره شد.", "success");
     } catch (error) {
-      console.log("Error in saveResult:", error);
+      console.error("Error saving result:", error);
       
       if (error.status === 409) {
-        await refreshVectors();
-        const existingDataAfterRefresh = getVectorData(editingKey);
-        if (existingDataAfterRefresh) {
+        await loadUserVectors();
+        const existingDataAfterRefresh = getTestData(editingKey);
+        if (existingDataAfterRefresh && existingDataAfterRefresh.id) {
           try {
             const vector = testConfig.fields.map((field) => {
               const value = parseFloat(editValues[field.key]);
               return isNaN(value) ? 0 : value / 100;
             });
             
-            let result;
-            if (editingKey === "mbti") {
-              const resultLetters = testConfig.pairs.map((pair) => {
-                const val1 = parseFloat(editValues[pair.key1]) || 0;
-                const val2 = parseFloat(editValues[pair.key2]) || 0;
-                return val1 >= 50 ? pair.key1 : pair.key2;
-              });
-              result = resultLetters.join("");
-            } else {
-              const resultLetters = testConfig.fields.map((field) => {
-                const value = parseFloat(editValues[field.key]) || 0;
-                return value >= 50 ? field.key : field.key.toLowerCase();
-              });
-              result = resultLetters.join("");
-            }
+            const result = calculateResult(editingKey, editValues);
 
-            await patchUserVector(user.id, {
+            await patchUserVector(existingDataAfterRefresh.id, {
               test_name: editingKey,
               result: result,
               completed: true,
               vector: vector,
             });
-            await refreshVectors();
+            
+            await loadUserVectors();
             setEditingKey(null);
             setEditValues({});
             showToast("اطلاعات با موفقیت به‌روزرسانی شد.", "success");
           } catch (updateError) {
-            console.log("Update error after refresh:", updateError);
+            console.error("Update error after refresh:", updateError);
             showToast("خطا در به‌روزرسانی اطلاعات", "error");
           }
         } else {
@@ -252,27 +240,36 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
   };
 
   const handleFieldChange = (fieldKey, value) => {
-    setEditValues((prev) => ({
+    setEditValues(prev => ({
       ...prev,
-      [fieldKey]: value,
+      [fieldKey]: value
     }));
   };
 
-  const handleTestClick = (link) => {
+  const handleTestLinkClick = (link, e) => {
+    e.stopPropagation();
     window.open(link, "_blank");
   };
 
-  const handleItemClick = (e, itemKey) => {
-    if (
-      e.target.closest(".test-button") ||
-      e.target.closest(".cancel-button") ||
-      e.target.closest(".save-button") ||
-      e.target.closest(".field-input")
-    ) {
+  const handleItemClick = (testKey) => {
+    if (editingKey === testKey) return;
+    const testData = getTestData(testKey);
+    if (testData && testData.result) {
       return;
     }
-    startEditing(itemKey);
+    startEditing(testKey);
   };
+
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-3xl p-5">
+        <h2 className="text-2xl font-bold mb-6">تحلیل روانشناختی</h2>
+        <div className="flex justify-center items-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-3xl p-5 relative">
@@ -303,19 +300,20 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       )}
 
       <div className="space-y-4">
-        {psychologyEntries.map((test) => {
-          const testData = getVectorData(test.key);
+        {psychologyTests.map((test) => {
+          const testData = getTestData(test.key);
           const hasResult = testData?.result && testData.result.trim() !== "";
           const isEditing = editingKey === test.key;
 
           return (
             <div
               key={test.key}
-              onClick={(e) => handleItemClick(e, test.key)}
+              onClick={() => handleItemClick(test.key)}
               className={`
                 flex items-center justify-between p-4 rounded-2xl
                 transition-all duration-200 cursor-pointer
                 ${isEditing ? "bg-blue-50 ring-2 ring-blue-300" : "bg-gray-50 hover:bg-gray-100"}
+                ${hasResult ? "opacity-75" : ""}
               `}
             >
               <div className="flex-1">
@@ -327,39 +325,27 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
                   <div className="mt-3 space-y-3">
                     {test.key === "mbti" ? (
                       test.pairs.map((pair, index) => (
-                        <div key={index} className="flex items-center gap-2">
-                          <label className="text-sm font-medium text-gray-700 min-w-35">
+                        <div key={index} className="flex items-center gap-2 flex-wrap">
+                          <label className="text-sm font-medium text-gray-700 min-w-[80px]">
                             {test.fields.find(f => f.key === pair.key1)?.label} :
                           </label>
                           <input
                             type="number"
                             value={editValues[pair.key1] || ""}
-                            onChange={(e) => {
-                              const val1 = parseFloat(e.target.value) || 0;
-                              const val2 = parseFloat(editValues[pair.key2]) || 0;
-                              if (val1 + val2 <= 100) {
-                                handleFieldChange(pair.key1, e.target.value);
-                              }
-                            }}
+                            onChange={(e) => handleFieldChange(pair.key1, e.target.value)}
                             placeholder="0-100"
                             className="field-input w-24 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
                             min="0"
                             max="100"
                             disabled={isSaving}
                           />
-                          <label className="text-sm font-medium text-gray-700 min-w-35">
+                          <label className="text-sm font-medium text-gray-700 min-w-[80px]">
                             {test.fields.find(f => f.key === pair.key2)?.label} :
                           </label>
                           <input
                             type="number"
                             value={editValues[pair.key2] || ""}
-                            onChange={(e) => {
-                              const val1 = parseFloat(editValues[pair.key1]) || 0;
-                              const val2 = parseFloat(e.target.value) || 0;
-                              if (val1 + val2 <= 100) {
-                                handleFieldChange(pair.key2, e.target.value);
-                              }
-                            }}
+                            onChange={(e) => handleFieldChange(pair.key2, e.target.value)}
                             placeholder="0-100"
                             className="field-input w-24 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
                             min="0"
@@ -370,16 +356,14 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
                       ))
                     ) : (
                       test.fields.map((field) => (
-                        <div key={field.key} className="flex items-center gap-2">
-                          <label className="text-sm font-medium text-gray-700 min-w-35">
+                        <div key={field.key} className="flex items-center gap-2 flex-wrap">
+                          <label className="text-sm font-medium text-gray-700 min-w-[80px]">
                             {field.label}:
                           </label>
                           <input
                             type="number"
                             value={editValues[field.key] || ""}
-                            onChange={(e) =>
-                              handleFieldChange(field.key, e.target.value)
-                            }
+                            onChange={(e) => handleFieldChange(field.key, e.target.value)}
                             placeholder="0-100"
                             className="field-input w-32 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
                             min="0"
@@ -422,10 +406,7 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
                   <>
                     <button
                       className="test-button px-3 py-1.5 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleTestClick(test.link);
-                      }}
+                      onClick={(e) => handleTestLinkClick(test.link, e)}
                     >
                       تست
                     </button>
