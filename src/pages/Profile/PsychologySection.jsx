@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createUserVector, updateUserVector, getUserVectors } from "../../lib/api";
+import { createUserVector, patchUserVector, getUserVectors } from "../../lib/api";
 
 export default function PsychologySection({ user, vectors = [], setVectors }) {
   const [editingKey, setEditingKey] = useState(null);
@@ -176,17 +176,16 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       }
 
       const existingData = getVectorData(editingKey);
-      let response;
 
-      if (existingData && existingData.id) {
-        response = await updateUserVector(existingData.id, {
+      if (existingData) {
+        await patchUserVector(user.id, {
           test_name: editingKey,
           result: result,
           completed: true,
           vector: vector,
         });
       } else {
-        response = await createUserVector({
+        await createUserVector({
           test_name: editingKey,
           result: result,
           completed: true,
@@ -200,8 +199,50 @@ export default function PsychologySection({ user, vectors = [], setVectors }) {
       showToast("اطلاعات با موفقیت ذخیره شد.", "success");
     } catch (error) {
       console.log("Error in saveResult:", error);
+      
       if (error.status === 409) {
-        showToast("این تست قبلاً ثبت شده است. لطفاً صفحه را رفرش کنید.", "error");
+        await refreshVectors();
+        const existingDataAfterRefresh = getVectorData(editingKey);
+        if (existingDataAfterRefresh) {
+          try {
+            const vector = testConfig.fields.map((field) => {
+              const value = parseFloat(editValues[field.key]);
+              return isNaN(value) ? 0 : value / 100;
+            });
+            
+            let result;
+            if (editingKey === "mbti") {
+              const resultLetters = testConfig.pairs.map((pair) => {
+                const val1 = parseFloat(editValues[pair.key1]) || 0;
+                const val2 = parseFloat(editValues[pair.key2]) || 0;
+                return val1 >= 50 ? pair.key1 : pair.key2;
+              });
+              result = resultLetters.join("");
+            } else {
+              const resultLetters = testConfig.fields.map((field) => {
+                const value = parseFloat(editValues[field.key]) || 0;
+                return value >= 50 ? field.key : field.key.toLowerCase();
+              });
+              result = resultLetters.join("");
+            }
+
+            await patchUserVector(user.id, {
+              test_name: editingKey,
+              result: result,
+              completed: true,
+              vector: vector,
+            });
+            await refreshVectors();
+            setEditingKey(null);
+            setEditValues({});
+            showToast("اطلاعات با موفقیت به‌روزرسانی شد.", "success");
+          } catch (updateError) {
+            console.log("Update error after refresh:", updateError);
+            showToast("خطا در به‌روزرسانی اطلاعات", "error");
+          }
+        } else {
+          showToast("خطا در ذخیره‌سازی اطلاعات", "error");
+        }
       } else {
         showToast("خطا در ذخیره‌سازی اطلاعات", "error");
       }

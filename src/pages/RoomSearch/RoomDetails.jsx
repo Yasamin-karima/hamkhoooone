@@ -76,21 +76,32 @@ export default function RoomDetails() {
       console.log("Error checking favorite status:", err);
     }
   };
+  
+  function calculateAge(birthDate) {
+  if (!birthDate) return null;
+
+  const birth = new Date(birthDate);
+  if (isNaN(birth.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+
+  const monthDelta = today.getMonth() - birth.getMonth();
+
+  if (
+    monthDelta < 0 ||
+    (monthDelta === 0 && today.getDate() < birth.getDate())
+  ) {
+    age--;
+  }
+
+  return age;
+}
 
   const mapApiRoomToDetails = (apiRoom) => {
     const isMyRoom = currentUserId ? apiRoom.created_by_person === currentUserId : false;
     const owner = usersMap[apiRoom.created_by_person] || {};
-    
-    let age = 25;
-    if (owner.birth_date) {
-      const birthDate = new Date(owner.birth_date);
-      const today = new Date();
-      age = today.getFullYear() - birthDate.getFullYear();
-      const monthDiff = today.getMonth() - birthDate.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-      }
-    }
+    const age =parseInt(owner.occupation) ||calculateAge(owner.birth_date);
 
     return {
       id: apiRoom.id,

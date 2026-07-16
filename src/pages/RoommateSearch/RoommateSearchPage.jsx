@@ -215,7 +215,7 @@ export default function RoommateSearchPage() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="جستجو بر اساس نام، شهر، محله یا هشتگ..."
+            placeholder="جستجو بر اساس نام، شهر یا هشتگ..."
             className="w-full p-4 pr-12 rounded-2xl bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-400"
           />
           <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400" />
