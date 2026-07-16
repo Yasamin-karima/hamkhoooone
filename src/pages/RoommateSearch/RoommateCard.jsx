@@ -46,10 +46,17 @@ export default function RoommateCard({ roommate }) {
               <h3 className="font-bold text-base truncate">{roommate.fullName}</h3>
               <span className="text-xs text-gray-400">{"@" + roommate.username}</span>
             </div>
-            <div className="flex items-center justify-between mt-0.5">
-              <p className="text-gray-500 text-sm bg-gray-100 border border-gray-300 rounded-md px-2 py-0.5 inline-block">
-                {roommate.gender === "female" ? "زن" : "مرد"}، {roommate.age || "نامشخص"} ساله
-              </p>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <span className="text-xs bg-pink-100 text-pink-700 px-2 py-0.5 rounded-lg border border-pink-300">
+                {roommate.gender === "female" ? "زن" : "مرد"}
+              </span>
+              <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-lg border border-yellow-300">
+                {roommate.age || "نامشخص"} ساله
+              </span>
+              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-lg border border-purple-300 flex items-center gap-1">
+                <MapPin size={12} />
+                {roommate.city || "نامشخص"}
+              </span>
             </div>
           </div>
         </div>
@@ -74,23 +81,12 @@ export default function RoommateCard({ roommate }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mb-3">
-          <div className="flex items-center gap-1 bg-gray-100 border border-gray-300 rounded-md px-2 py-0.5">
-            <MapPin size={14} />
-            <span>{roommate.city || "نامشخص"}</span>
-          </div>
-          <div className="flex items-center gap-1 bg-gray-100 border border-gray-300 rounded-md px-2 py-0.5">
-            <Home size={14} />
-            <span>{roommate.neighborhood || "نامشخص"}</span>
-          </div>
-        </div>
-
         <div className="flex flex-wrap gap-1.5 mt-auto">
           {roommate.tags && roommate.tags.length > 0 ? (
             roommate.tags.slice(0, 8).map((tag) => (
               <span
                 key={tag}
-                className="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full text-xs"
+                className="bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full text-xs font-medium"
               >
                 #{tag}
               </span>
